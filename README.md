@@ -95,4 +95,4 @@ npx design-lab --no-open    # don't open the browser
 
 ## License
 
-MIT
+MPL-2.0
