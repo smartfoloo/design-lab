@@ -1,0 +1,77 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Design Lab — AI Web Design Comparison</title>
+<link rel="stylesheet" href="assets/dashboard.css" />
+
+<header class="topbar">
+  <div class="topbar__left">
+    <span class="logo">◆</span>
+    <div>
+      <h1>Design Lab</h1>
+      <p class="tagline">Compare 9 AI-generated variations, side by side.</p>
+    </div>
+  </div>
+  <div class="topbar__right">
+    <div class="run-picker" id="run-picker">
+      <button class="run-picker__btn" id="run-btn" aria-haspopup="listbox" aria-expanded="false">
+        <span class="run-picker__text">
+          <span class="run-picker__title" id="run-btn-title">—</span>
+          <span class="run-picker__meta" id="run-btn-meta"></span>
+        </span>
+        <span class="run-picker__chev" aria-hidden="true">▾</span>
+      </button>
+      <div class="run-picker__menu" id="run-menu" role="listbox" hidden></div>
+    </div>
+    <div class="seg" id="view-toggle" role="tablist" aria-label="View">
+      <button data-view="grid" class="is-active" role="tab">Grid</button>
+      <button data-view="compare" role="tab">Compare</button>
+    </div>
+  </div>
+</header>
+
+<section class="run-meta" id="run-meta"></section>
+
+<main id="stage" class="stage"><div class="empty" id="empty">Loading…</div></main>
+
+<div class="compare-bar" id="compare-bar" hidden>
+  <span id="compare-count">0 selected</span>
+  <div class="compare-bar__actions">
+    <button id="compare-clear" class="ghost">Clear</button>
+    <button id="compare-open" class="primary">Compare selected</button>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal__bar">
+    <span id="modal-title" class="modal__title"></span>
+    <div class="seg" id="device-toggle" aria-label="Device width">
+      <button data-w="390">Mobile</button>
+      <button data-w="834">Tablet</button>
+      <button data-w="0" class="is-active">Desktop</button>
+    </div>
+    <div class="modal__actions">
+      <button id="apply-btn" class="primary" title="Apply this design to your project">Apply to Project</button>
+      <button id="edit-toggle" class="ghost" title="Edit colors" aria-label="Edit colors">✎</button>
+      <a id="modal-open" href="#" target="_blank" rel="noopener" class="ghost" title="Open in new tab" aria-label="Open in new tab">↗</a>
+      <button id="modal-close" class="ghost" title="Close" aria-label="Close">✕</button>
+    </div>
+  </div>
+  <div class="modal__body">
+    <div class="modal__stage" id="modal-stage"></div>
+    <aside class="inspector" id="inspector" hidden></aside>
+  </div>
+</div>
+
+<div class="sheet" id="apply-sheet" hidden>
+  <div class="sheet__card">
+    <h3>Staged for your project</h3>
+    <p class="sheet__sub" id="apply-sub"></p>
+    <p class="sheet__lead">Now tell Claude Code:</p>
+    <div class="sheet__prompt"><code id="apply-prompt"></code><button id="apply-copy" class="ghost">Copy</button></div>
+    <p class="sheet__note">Your source files haven't been touched yet — Claude makes the changes when you send that.</p>
+    <div class="sheet__actions"><button id="apply-done" class="primary">Done</button></div>
+  </div>
+</div>
+
+<script src="assets/dashboard.js"></script>
+<script src="assets/editor.js"></script>
