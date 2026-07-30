@@ -1,97 +1,79 @@
 # Design Lab
 
-Compare AI-generated web designs side by side, inside any Claude Code project.
+Get 9 working versions of a design before you commit to one.
 
-One prompt → **9 live variations** (3 design directions × 3 skills: `impeccable`,
-`design-taste-frontend`, `hallmark`) → compare them in a local dashboard → apply the winner to
-your real codebase.
+Ask Claude Code for a landing page and you normally get one attempt. Design Lab makes it build
+3 distinct directions, each rendered 3 different ways, so you get 9 real variations to compare.
+Pick a favorite, then apply only that one to your actual project.
+
+## Install
 
 ```bash
 npx design-lab
 ```
 
-That's the whole setup. No config, no build step, no dependencies.
+Run this inside a project you're using with Claude Code. It sets up automatically and opens a
+dashboard at `http://localhost:4321`. Running it again just reopens the dashboard.
 
 ## How it works
 
-**1. Run it in your project.**
+1. Ask Claude Code for a design, same as usual: "landing page for my running-shoe brand."
+2. Claude generates 9 versions into a `.design-lab/` folder instead of touching your project.
+3. You compare them in the dashboard. They're live pages, not screenshots, so hover states,
+   animations, and scrolling all work. You can resize the preview to check mobile and desktop.
+4. Recolor any version directly in the browser if you want, using the color editor.
+5. Pick one and click Apply to Project. It asks two things: what to take from the design
+   (everything by default, or just colors and typography, or any mix), and where to put it.
+   The "where" is a plain text box, so "the pricing page" is a valid answer. Leave it blank to
+   apply across the whole project. This writes a plan for Claude, it still doesn't touch your code.
+6. Tell Claude Code to apply that plan. This is the only step that changes your real project.
+   Claude matches your existing styling setup rather than dropping in raw code, and it lists the
+   files it intends to change before editing anything.
+
+If the project has no UI yet, Apply builds the design instead of restyling, and skips both
+questions.
+
+## Choosing skills
+
+By default each direction is built three ways, using the `impeccable`, `design-taste-frontend`,
+and `hallmark` skills. Change that with the Skills button in the dashboard, or from the terminal:
 
 ```bash
-npx design-lab
+npx design-lab                                 # default skills (Impeccable, Taste, Hallmark)
+npx design-lab skills                          # show current
+npx design-lab skills impeccable hallmark      # just two
+npx design-lab skills impeccable none          # "none" = no skill, plain Claude, good as a baseline
+npx design-lab skills frontend-design my-skill # any skill installed in your Claude Code
 ```
 
-First run creates a `.design-lab/` directory and adds a two-line import to your `CLAUDE.md` so
-Claude Code picks up the design workflow. Re-running just opens the dashboard — setup is
-idempotent and never duplicated.
+Pick 1 to 6. The dashboard lays out a column per skill. Changing this affects your next design
+request; runs you already generated keep the skills they were built with.
 
-**2. Ask Claude Code for a design.**
+## Where things live
 
-> "landing page for a premium running-shoe brand"
-
-Claude invents 3 distinct directions, renders each through all 3 skills, and writes 9
-self-contained pages into `.design-lab/generated/`. **Your source code is not touched.**
-
-**3. Compare.** Reload the dashboard: a 3×3 grid of **live** previews — real animations, hover
-states, scrolling, responsiveness. Not screenshots. Add variations to Compare (＋) for
-side-by-side, or open any one fullscreen with Mobile / Tablet / Desktop width toggles.
-
-**4. Retune colors.** Hit **✎** in fullscreen. Every color variable in the design is
-auto-discovered and relabeled ("Background", "Primary", "Text Muted") with live swatches.
-**Save** rewrites that design's file; the original is kept at `index.base.html` and **Revert**
-restores it.
-
-**5. Apply to Project.** Click **Apply to Project** on your favorite. Design Lab writes a brief
-to `.design-lab/APPLY.md` — the chosen variation, its palette, and instructions to port the
-*design language* onto your existing components without breaking functionality. Then tell Claude
-Code:
-
-> Apply the design in .design-lab/APPLY.md to this project.
-
-That is the only step that modifies your codebase, and it only happens when you ask.
-
-## What lands in your project
-
-```
-.design-lab/            ← everything Design Lab does lives here
-  CLAUDE.md             the design workflow Claude Code follows
-  config.json
-  generated/            the 9-variation runs
-    manifest.json
-    <run-slug>/<direction>/<skill>/index.html
-  applied/              briefs written by "Apply to Project"
-  history/
-  APPLY.md              the most recent brief
-CLAUDE.md               ← +2 lines importing the workflow (created if absent)
-```
-
-`.design-lab/` is scratch space — safe to gitignore, safe to delete. The only file Design Lab
-touches outside it is `CLAUDE.md`, and that edit is a marked block you can remove any time:
+Everything sits in `.design-lab/` inside your project, separate from your actual code. Delete it
+or gitignore it whenever you want. The one other thing Design Lab touches is your project's
+`CLAUDE.md`, where it adds two lines so Claude Code follows this workflow. Remove that with:
 
 ```bash
 npx design-lab uninstall
 ```
 
-Your designs are kept; only the import block goes away.
-
 ## Commands
 
 ```bash
-npx design-lab              # set up if needed, then open the dashboard
-npx design-lab init         # set up only, don't start the server
-npx design-lab uninstall    # remove the CLAUDE.md hook, keep everything else
-npx design-lab --port 5000  # serve on a different port
-npx design-lab --no-open    # don't open the browser
+npx design-lab              # set up if needed, open the dashboard
+npx design-lab skills       # show or change which skills are used
+npx design-lab --port 5000  # use a different port instead of 4321
+npx design-lab --no-open    # skip opening the browser
+npx design-lab uninstall    # remove the CLAUDE.md hook, keep your designs
 ```
 
-## Notes
+## Requirements
 
-- Generated pages are single self-contained HTML files (inline CSS/JS, no external requests), so
-  previews are instant and portable.
-- Palettes are declared as named `:root` tokens (`--color-primary`, `--color-text`, …). That
-  contract is what makes the color editor work, and it's specified in the generated `CLAUDE.md`
-  so every run conforms automatically.
-- The server binds to `127.0.0.1` only.
-- Requires Node 18+ and the three design skills installed in Claude Code.
+- Node.js 18+
+- Claude Code, with whichever skills you configure installed. The defaults are `impeccable`,
+  `design-taste-frontend`, and `hallmark`.
 
 ## License
 

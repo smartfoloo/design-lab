@@ -10,9 +10,15 @@ picks a winner and hits *Apply to Project* (see the last section).
 
 ## The command
 
-Given a design prompt (e.g. "landing page for a running-shoe brand"), generate **9 live
-variations**: 3 distinct design directions × 3 skills. Then register the run so the dashboard
-picks it up. Do not ask which skills to use — always use all three.
+Given a design prompt (e.g. "landing page for a running-shoe brand"), generate the configured
+number of distinct design directions (see below), and build each one with every skill configured
+below. Then register the run so the dashboard picks it up. Do not ask which skills or how many
+directions to use — read the configuration below.
+
+## Configured skills
+
+<!-- design-lab:skills:start -->
+<!-- design-lab:skills:end -->
 
 ## Directory contract (do not deviate)
 
@@ -22,37 +28,30 @@ picks it up. Do not ask which skills to use — always use all three.
     manifest.json                       ← the dashboard reads ONLY this
     <run-slug>/
       prompt.txt                        ← the raw prompt, for reference
-      <direction-id>/                   ← direction-a, direction-b, direction-c
-        impeccable/index.html           ← one self-contained site
-        design-taste-frontend/index.html
-        hallmark/index.html
+      <direction-id>/                   ← direction-a, direction-b, … (see Configured skills)
+        <skill-id>/index.html           ← one self-contained site per configured skill
 ```
 
 - `run-slug`: `YYYY-MM-DD-short-kebab-topic` (e.g. `2026-07-24-running-shoe`). Keep it unique;
   if today's slug exists, append `-2`, `-3`, …
-- Direction ids are **exactly** `direction-a`, `direction-b`, `direction-c`.
-- Skill folders are **exactly** `impeccable`, `design-taste-frontend`, `hallmark`.
+- Direction ids are **exactly** the ones listed in *Configured skills* above (e.g. `direction-a`,
+  `direction-b`, …) — one per configured direction, no more, no fewer.
+- Skill folder names are **exactly** the ids listed in *Configured skills* above.
 - Each design's entry file is **exactly** `index.html`. The dashboard derives every path from
   this convention — filenames must match or the preview 404s.
 
 ## Generation Workflow
 
 1. **Restate the brief** in one line and pick a `run-slug`.
-2. **Invent 3 distinct design directions.** They must be genuinely different *concepts* — not
+2. **Invent the configured number of distinct design directions** (see *Configured skills*
+   above for the count and exact ids). They must be genuinely different *concepts* — not
    palette swaps. Vary layout system, typographic voice, mood, and structure. For each, note a
-   short `name` and one-sentence `summary`. Example set:
+   short `name` and one-sentence `summary`. Example set (shown here for 3 directions):
    - Direction A — "Editorial Minimal": generous whitespace, serif display, calm.
    - Direction B — "Kinetic Bold": high-contrast, oversized type, motion-forward.
    - Direction C — "Warm Organic": soft shapes, textured background, friendly.
-3. **For each direction, produce 3 versions — one per skill.** All three interpret the *same*
-   direction brief; the skill shapes *how*:
-   - `impeccable` → invoke the **impeccable** skill. Priorities: usability, hierarchy,
-     accessibility, restraint. The dependable, production-ready take.
-   - `design-taste-frontend` → invoke the **design-taste-frontend** skill. Priorities:
-     distinctive but tasteful; real design-system thinking; not templated.
-   - `hallmark` → invoke the **hallmark** skill by name. Priorities: novel, anti-slop, a
-     signature idea; the boldest take.
-   Pass each skill the same context: the overall prompt **and** the specific direction brief.
+3. **For each direction, produce one version per configured skill** (see *Configured skills*
+   above). Every version interprets the *same* direction brief; the skill shapes *how*.
 4. **Write each result** to its `index.html` at the contract path.
 5. **Register the run** by appending to `.design-lab/generated/manifest.json` (schema below).
    Newest run first in the `runs` array is nice but not required.
@@ -116,6 +115,11 @@ The dashboard needs only structure + labels; it derives file paths by convention
       "title": "Running-shoe brand landing page",
       "prompt": "Landing page for a premium running-shoe startup …",
       "createdAt": "2026-07-24",
+      "skills": [
+        { "id": "impeccable", "label": "Impeccable" },
+        { "id": "design-taste-frontend", "label": "Taste" },
+        { "id": "hallmark", "label": "Hallmark" }
+      ],
       "directions": [
         { "id": "direction-a", "name": "Editorial Minimal", "summary": "Calm, serif, generous whitespace." },
         { "id": "direction-b", "name": "Kinetic Bold",      "summary": "High-contrast, oversized type, motion-forward." },
@@ -126,9 +130,12 @@ The dashboard needs only structure + labels; it derives file paths by convention
 }
 ```
 
-Rules: `directions` must have exactly 3 entries with ids `direction-a/-b/-c`. `createdAt` is
-shown in the dashboard's run picker, so always set it. Do **not** list skills or paths — the
-dashboard knows the 3 skills and builds paths by convention.
+Rules: `directions` must have exactly as many entries as configured above (see *Configured
+skills*), with ids matching that list exactly (`direction-a`, `direction-b`, …). `createdAt` is
+shown in the dashboard's run picker, so always set it. `skills` must list the skills this run was
+actually built with, using the ids from *Configured skills* — the dashboard reads it to lay out
+columns, so a run stays viewable even after the configuration changes. Do **not** list file
+paths; the dashboard builds those by convention.
 
 ## Iterating on a design
 
@@ -146,13 +153,50 @@ The user will then ask you to apply it.
 At that point — and **only** then — you modify the real codebase:
 
 1. Read `.design-lab/APPLY.md` and the referenced preview file in full.
-2. Detect the project's existing styling system and **adopt it**. Do not paste the preview's raw
+2. Obey the brief's **Scope** section literally (see below).
+3. Detect the project's existing styling system and **adopt it**. Do not paste the preview's raw
    HTML in, and do not introduce a competing styling approach.
-3. Port the *design language* — palette, type treatment, spacing rhythm, component shapes,
+4. Port the *design language* — palette, type treatment, spacing rhythm, component shapes,
    motion — onto the project's real components. Map the palette onto existing theme variables.
-4. Preserve all functionality, routes, props, state, and tests. This is a restyle, not a rewrite.
-5. Preserve accessibility: contrast, focus states, semantics, reduced motion.
-6. Never modify anything inside `.design-lab/` when applying — it is scratch space.
-7. Report every file you changed and why.
+5. Preserve all functionality, routes, props, state, and tests. This is a restyle, not a rewrite.
+6. Preserve accessibility: contrast, focus states, semantics, reduced motion.
+7. Never modify anything inside `.design-lab/` when applying — it is scratch space.
+8. Report every file you changed and why.
 
 If applying would require large structural refactors, stop and describe the trade-offs first.
+
+### Scope: what to apply, and where
+
+The brief carries two things the user chose. Both are binding.
+
+- **Apply** — which aspects to port, from: Colors, Typography, Spacing & shape, Motion, Layout.
+  Anything listed under **Leave alone** is out of bounds. Do not change it even where the preview
+  clearly differs, and do not mention it as a missed opportunity unless the user asks.
+- **Where** — the part of the project to change. It is written the way the user thinks about it
+  ("the pricing page"), *not* as a file path. **Resolve it to files yourself** by inspecting the
+  project. Never ask the user for a path. If it stays genuinely ambiguous after looking, name your
+  best guess and the alternatives in the plan step rather than blocking on a question.
+
+**When the brief requires a plan first**, list the files you intend to change with a one-line
+reason each, and wait for confirmation before editing anything. This is required whenever the
+scope reaches into markup (Spacing & shape, Motion, or Layout) on a project that already has UI.
+
+### Applying without the dashboard
+
+If the user asks you to apply a design and `.design-lab/APPLY.md` has no Scope section, or they
+name a design directly in chat, ask for the same two things with `AskUserQuestion` before
+touching any code:
+
+1. **What should Claude apply?** Options: Full design (default), Colors and typography only,
+   Colors only, Let me describe it.
+2. **Where should Claude apply this?** Only ask this when the chosen aspects reach into markup.
+   Offer the whole project as the default, and let them describe a target in their own words.
+
+Then proceed exactly as above, including the plan step.
+
+### If the project has no UI yet
+
+When the project has no components or pages to restyle, the brief switches to scaffold mode: you
+are building the design rather than porting it. Create the files, set the palette up as real
+design tokens in a theme file instead of literal colors in components, and skip the plan step —
+there is nothing to overwrite.

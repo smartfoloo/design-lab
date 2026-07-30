@@ -6,6 +6,7 @@ const path = require("path");
 const fs = require("fs");
 const { init, findProjectRoot, unlinkClaudeMd } = require("../lib/scaffold");
 const { createServer } = require("../lib/server");
+const skills = require("../lib/skills");
 const pkg = require("../package.json");
 
 const C = {
@@ -32,6 +33,11 @@ if (flag("-h", "--help")) {
   ${C.bold("Usage")}
     npx design-lab              set up .design-lab if needed, then open the dashboard
     npx design-lab init         set up only, don't start the server
+    npx design-lab skills       show which skills each design run uses
+    npx design-lab skills a b   set them (any skill name, or "none" for no skill)
+    npx design-lab skills a b --directions 4   set skills and direction count together
+    npx design-lab directions   show how many distinct directions each run generates
+    npx design-lab directions 4   set it (1-6)
     npx design-lab uninstall    remove the CLAUDE.md hook (keeps your designs)
 
   ${C.bold("Options")}
@@ -50,6 +56,66 @@ if (cmd === "uninstall") {
   console.log(removed
     ? `\n  ${C.green("✓")} Removed the Design Lab block from ${C.cyan("CLAUDE.md")}.\n    Your ${C.cyan(".design-lab/")} directory and designs were left untouched.\n`
     : `\n  ${C.dim("Nothing to remove — no Design Lab block found in CLAUDE.md.")}\n`);
+  process.exit(0);
+}
+
+if (cmd === "skills") {
+  const setup = init(process.cwd());
+  const dirArg = valueOf("--directions");
+  const picked = argv.filter((a, i) => !a.startsWith("-") && a !== "skills" && argv[i - 1] !== "--directions");
+
+  let dirCount = null;
+  if (dirArg != null) {
+    const n = Number(dirArg);
+    if (!Number.isInteger(n) || n < 1 || n > skills.MAX_DIRECTIONS) {
+      console.error(`\n  ${C.yellow("!")} --directions must be a whole number from 1 to ${skills.MAX_DIRECTIONS}.\n`);
+      process.exit(1);
+    }
+    dirCount = skills.writeDirections(setup.dataDir, n);
+  }
+
+  const active = picked.length ? skills.writeSkills(setup.dataDir, picked) : setup.skills;
+
+  console.log(`\n  ${C.bold("Skills")} ${C.dim("· each design direction is built once per entry")}\n`);
+  active.forEach((s) => {
+    const note = s.skill === null ? C.dim("no skill invoked") : C.dim(s.skill);
+    console.log(`    ${C.green("●")} ${s.label.padEnd(18)} ${note}`);
+  });
+  if (dirCount != null) console.log(`\n  ${C.bold("Directions")} ${C.dim("· distinct design concepts per request")}\n\n    ${C.green("●")} ${dirCount}`);
+  if (picked.length || dirCount != null) {
+    console.log(`\n  ${C.green("✓")} Saved to ${C.cyan(".design-lab/config.json")} and updated ${C.cyan(".design-lab/CLAUDE.md")}`);
+    console.log(`  ${C.dim("Applies to your next design request. Existing runs are unchanged.")}`);
+  } else {
+    console.log(`\n  ${C.dim("Change them:")} ${C.bold("npx design-lab skills impeccable hallmark none --directions 4")}`);
+    console.log(`  ${C.dim("Or use the Skills button in the dashboard.")}`);
+  }
+  console.log(`\n  ${C.dim("Known:")} ${skills.PRESETS.map((p) => p.id).join(", ")}`);
+  console.log(`  ${C.dim("Any other skill installed in Claude Code also works — just name it.")}\n`);
+  process.exit(0);
+}
+
+if (cmd === "directions") {
+  const setup = init(process.cwd());
+  const arg = argv.find((a) => !a.startsWith("-") && a !== "directions");
+
+  if (arg != null) {
+    const n = Number(arg);
+    if (!Number.isInteger(n) || n < 1 || n > skills.MAX_DIRECTIONS) {
+      console.error(`\n  ${C.yellow("!")} directions must be a whole number from 1 to ${skills.MAX_DIRECTIONS}.\n`);
+      process.exit(1);
+    }
+    const saved = skills.writeDirections(setup.dataDir, n);
+    console.log(`\n  ${C.bold("Directions")} ${C.dim("· distinct design concepts invented per request")}\n`);
+    console.log(`    ${C.green("●")} ${saved}`);
+    console.log(`\n  ${C.green("✓")} Saved to ${C.cyan(".design-lab/config.json")} and updated ${C.cyan(".design-lab/CLAUDE.md")}`);
+    console.log(`  ${C.dim("Applies to your next design request. Existing runs are unchanged.")}\n`);
+  } else {
+    const current = skills.readDirections(setup.dataDir);
+    console.log(`\n  ${C.bold("Directions")} ${C.dim("· distinct design concepts invented per request")}\n`);
+    console.log(`    ${C.green("●")} ${current}`);
+    console.log(`\n  ${C.dim("Change it:")} ${C.bold("npx design-lab directions 4")} ${C.dim(`(range 1-${skills.MAX_DIRECTIONS})`)}`);
+    console.log(`  ${C.dim("Or use the Skills button in the dashboard.")}\n`);
+  }
   process.exit(0);
 }
 

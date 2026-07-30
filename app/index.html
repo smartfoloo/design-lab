@@ -8,17 +8,14 @@
     <span class="logo">◆</span>
     <div>
       <h1>Design Lab</h1>
-      <p class="tagline">Compare 9 AI-generated variations, side by side.</p>
+      <p class="tagline">Compare AI-generated variations, side by side.</p>
     </div>
   </div>
   <div class="topbar__right">
     <div class="run-picker" id="run-picker">
       <button class="run-picker__btn" id="run-btn" aria-haspopup="listbox" aria-expanded="false">
-        <span class="run-picker__text">
-          <span class="run-picker__title" id="run-btn-title">—</span>
-          <span class="run-picker__meta" id="run-btn-meta"></span>
-        </span>
-        <span class="run-picker__chev" aria-hidden="true">▾</span>
+        <span class="run-picker__title" id="run-btn-title">—</span>
+        <span class="run-picker__chev" aria-hidden="true"></span>
       </button>
       <div class="run-picker__menu" id="run-menu" role="listbox" hidden></div>
     </div>
@@ -26,6 +23,7 @@
       <button data-view="grid" class="is-active" role="tab">Grid</button>
       <button data-view="compare" role="tab">Compare</button>
     </div>
+    <button class="skills-btn" id="skills-btn" aria-label="Settings" title="Settings"></button>
   </div>
 </header>
 
@@ -51,14 +49,66 @@
     </div>
     <div class="modal__actions">
       <button id="apply-btn" class="primary" title="Apply this design to your project">Apply to Project</button>
-      <button id="edit-toggle" class="ghost" title="Edit colors" aria-label="Edit colors">✎</button>
-      <a id="modal-open" href="#" target="_blank" rel="noopener" class="ghost" title="Open in new tab" aria-label="Open in new tab">↗</a>
-      <button id="modal-close" class="ghost" title="Close" aria-label="Close">✕</button>
+      <button id="edit-toggle" class="ghost" title="Edit colors" aria-label="Edit colors"></button>
+      <a id="modal-open" href="#" target="_blank" rel="noopener" class="ghost" title="Open in new tab" aria-label="Open in new tab"></a>
+      <button id="modal-close" class="ghost" title="Close" aria-label="Close"></button>
     </div>
   </div>
   <div class="modal__body">
     <div class="modal__stage" id="modal-stage"></div>
     <aside class="inspector" id="inspector" hidden></aside>
+  </div>
+</div>
+
+<div class="sheet" id="skills-sheet" hidden>
+  <div class="sheet__card">
+    <button class="sheet__close" id="skills-close" aria-label="Close"></button>
+    <h3>Settings</h3>
+    <p class="sheet__sub">How many design directions to invent and which skills build each one. Saves automatically and applies to your next design request; existing runs are unchanged.</p>
+
+    <div class="directions-row">
+      <span class="directions-row__label">Directions <small>distinct concepts per request</small></span>
+      <div class="stepper" id="directions-stepper">
+        <button id="directions-minus" class="stepper__btn" aria-label="Fewer directions"></button>
+        <span class="stepper__value" id="directions-value">3</span>
+        <button id="directions-plus" class="stepper__btn" aria-label="More directions"></button>
+      </div>
+    </div>
+
+    <h4 class="sheet__section">Skills</h4>
+    <div class="skills-list" id="skills-list"></div>
+    <div class="skills-add">
+      <input id="skills-custom" type="text" placeholder="Add any other skill by name, e.g. frontend-design" />
+      <button id="skills-add-btn" class="ghost">Add</button>
+    </div>
+    <div class="sheet__actions">
+      <span class="skills-count" id="skills-count"></span>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="apply-scope-sheet" hidden>
+  <div class="sheet__card">
+    <button class="sheet__close" id="apply-scope-close" aria-label="Close"></button>
+    <h3>Apply to project</h3>
+    <p class="sheet__sub" id="apply-scope-sub"></p>
+
+    <h4 class="sheet__section">What should Claude apply?</h4>
+    <div class="aspects" id="aspects-list"></div>
+
+    <div id="target-row">
+      <h4 class="sheet__section">Where should Claude apply this?</h4>
+      <input id="apply-target" type="text" placeholder="e.g. the pricing page" autocomplete="off" />
+      <p class="sheet__note">Leave blank to apply across the whole project.</p>
+    </div>
+
+    <p class="sheet__note plan-note" id="plan-note">
+      Claude will show you which files it plans to change before touching anything.
+    </p>
+
+    <div class="sheet__actions">
+      <button id="apply-stage" class="primary">Stage for Claude</button>
+    </div>
   </div>
 </div>
 
@@ -73,5 +123,6 @@
   </div>
 </div>
 
+<script src="assets/icons.js"></script>
 <script src="assets/dashboard.js"></script>
 <script src="assets/editor.js"></script>

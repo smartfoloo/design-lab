@@ -1,4 +1,6 @@
 node_modules/
+.impeccable/
 .design-lab/
 *.tgz
 .DS_Store
+CLAUDE.md

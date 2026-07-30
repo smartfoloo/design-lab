@@ -181,7 +181,7 @@ async function enter() {
     ed.src = await (await fetch(ed.path + "?t=" + Date.now())).text();
     ed.edited = (await post("status", { path: ed.path })).edited;
   } catch {
-    alert("Editing needs the Design Lab server. Start it with:  npx design-lab");
+    window.DL.toast("Editing needs the Design Lab server — run: npx design-lab");
     return;
   }
   ed.active = true;
