@@ -129,6 +129,9 @@ h1, h2, h3, h4, .sheet__section {
 .compare-bar button {
   height: var(--ctrl-h);
   box-sizing: border-box;
+  /* Bar controls are sized, not squashed: without this, flex shrink turns the
+     square icon buttons into oblongs as soon as the bar runs short of room. */
+  flex: none;
 }
 /* Fixed height means vertical padding can't set it; centre the label instead. */
 .modal__actions button.primary, .compare-bar button {
@@ -188,9 +191,12 @@ h1, h2, h3, h4, .sheet__section {
   border: 0; background: transparent; color: var(--ink-soft);
   padding: 0 var(--space-3); border-radius: 10px; cursor: pointer;
   display: inline-flex; align-items: center;
-  transition: color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+  transition: color var(--dur) var(--ease-out);
 }
-.seg button:not(.is-active):hover { background: var(--fill-hover); color: var(--ink); }
+/* Tabs are the one control that does not take a hover fill: the thumb already
+   owns the fill layer, so a second one underneath it reads as two selections.
+   The label just steps darker instead. */
+.seg button:not(.is-active):hover { color: color-mix(in srgb, var(--ink) 65%, var(--ink-soft)); }
 .seg button.is-active { color: var(--ink); }
 
 /* Run meta — deliberately not a card. The preview cell is the only card in the
@@ -256,7 +262,7 @@ h1, h2, h3, h4, .sheet__section {
 .cell__actions { display: flex; gap: var(--space-1); }
 .cell__actions button, .cell__actions a {
   width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px;
-  border: 1px solid transparent; background: transparent; color: var(--ink-soft);
+  padding: 0; border: 0; background: transparent; color: var(--ink-soft);
   cursor: pointer; text-decoration: none; font-size: var(--text-body);
   transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
 }
@@ -296,8 +302,18 @@ button.primary:active, button.ghost:active { transform: translateY(1px); }
 
 /* Modal */
 .modal { position: fixed; inset: 0; z-index: var(--z-modal); background: rgba(8,9,12,.66); display: flex; flex-direction: column; }
-.modal__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--panel); border-bottom: 1px solid var(--line); }
-.modal__title { font-weight: var(--weight-subhead); font-size: var(--text-body); }
+/* Wraps rather than overflows: the controls hold their size, so on a narrow
+   screen the row breaks instead of pushing the close button off-screen. */
+.modal__bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: var(--space-3); padding: var(--space-3) var(--space-4);
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+/* The title is the one thing in the bar that gives up space. */
+.modal__title {
+  font-weight: var(--weight-subhead); font-size: var(--text-body);
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .modal__actions { display: flex; gap: var(--space-2); }
 
 .modal__body { flex: 1; min-height: 0; display: flex; }
@@ -355,7 +371,7 @@ button.primary:active, button.ghost:active { transform: translateY(1px); }
 .sheet__sub { margin: 0 0 var(--space-5); font-size: var(--text-label); color: var(--ink-soft); text-wrap: pretty; }
 .sheet__close {
   position: absolute; top: var(--space-3); right: var(--space-3); width: 28px; height: 28px; display: grid; place-items: center;
-  border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--ink-soft);
+  border-radius: 7px; padding: 0; border: 0; background: transparent; color: var(--ink-soft);
   cursor: pointer; font-size: var(--text-label);
   transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
 }
