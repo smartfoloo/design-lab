@@ -27,6 +27,6 @@
     "preview",
     "design-system"
   ],
-  "license": "MIT",
+  "license": "MPL-2.0",
   "type": "commonjs"
 }
