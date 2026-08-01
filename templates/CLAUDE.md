@@ -28,6 +28,7 @@ directions to use — read the configuration below.
     manifest.json                       ← the dashboard reads ONLY this
     <run-slug>/
       prompt.txt                        ← the raw prompt, for reference
+      prompts/subagent.md               ← the verbatim subagent prompt (shared by every column)
       <direction-id>/                   ← direction-a, direction-b, … (see Configured skills)
         <skill-id>/index.html           ← one self-contained site per configured skill
 ```
@@ -42,21 +43,47 @@ directions to use — read the configuration below.
 
 ## Generation Workflow
 
-1. **Restate the brief** in one line and pick a `run-slug`.
+1. **Restate the request** in one line and pick a `run-slug`.
 2. **Invent the configured number of distinct design directions** (see *Configured skills*
    above for the count and exact ids). They must be genuinely different *concepts* — not
-   palette swaps. Vary layout system, typographic voice, mood, and structure. For each, note a
-   short `name` and one-sentence `summary`. Example set (shown here for 3 directions):
-   - Direction A — "Editorial Minimal": generous whitespace, serif display, calm.
-   - Direction B — "Kinetic Bold": high-contrast, oversized type, motion-forward.
-   - Direction C — "Warm Organic": soft shapes, textured background, friendly.
+   palette swaps. Each one is a short `name` and a one-sentence `summary`, and that is the
+   whole direction (see *Writing a direction* below). Example set (shown here for 3):
+   - Direction A — "Quiet Passbook": reads like the digital evolution of a paper passbook. Not a fintech dashboard.
+   - Direction B — "Kinetic Bold": the energy of a race-day timing board. Not a corporate deck.
+   - Direction C — "Warm Organic": the feel of a handwritten recipe card. Not a wellness startup.
 3. **For each direction, produce one version per configured skill** (see *Configured skills*
-   above). Every version interprets the *same* direction brief; the skill shapes *how*.
+   above). Every version gets the same direction line and decides for itself what it means.
 4. **Write each result** to its `index.html` at the contract path.
 5. **Register the run** by appending to `.design-lab/generated/manifest.json` (schema below).
    Newest run first in the `runs` array is nice but not required.
 6. **Report back**: give the run slug and tell the user to reload the dashboard
    (`npx design-lab` if it isn't running).
+
+## Writing a direction
+
+A direction is **two lines, not a document**: an anchor and an anti-reference. That is all you
+write. The subagent building it decides everything else.
+
+- **Anchor** — name a concrete thing the design should feel like. A real object, artifact, or
+  place. "Reads like the digital evolution of a paper passbook." An anchor survives being
+  interpreted by three different agents; an adjective pile ("formal, restrained, trustworthy")
+  does not, because it does not point at anything.
+- **Anti-reference** — what this is deliberately *not*, in a few words. "Not a fintech dashboard."
+  This is the cheapest line you can write and usually the most useful, because it rules out a
+  whole region of interpretation at once.
+
+Both go in the direction's `name` and `summary` in `manifest.json`. There is no separate brief
+file.
+
+**Do not write structure.** No section lists, no reading order, no component choices, no "actions
+as text rows rather than icon tiles", no type or layout or motion decisions. Those belong to the
+skill, and the moment you write them down every skill produces the same screen.
+
+**Do not restate the user's constraints in the direction.** Anything they specified — required
+sections, language, platform, audience — applies to every cell in the grid, so it goes in the
+shared subagent prompt instead. Directions carry only what makes A different from B.
+
+Different subagents will interpret the same direction differently. That is expected and fine.
 
 ## Output format for generated sites (default: lightweight)
 
@@ -121,9 +148,9 @@ The dashboard needs only structure + labels; it derives file paths by convention
         { "id": "hallmark", "label": "Hallmark" }
       ],
       "directions": [
-        { "id": "direction-a", "name": "Editorial Minimal", "summary": "Calm, serif, generous whitespace." },
-        { "id": "direction-b", "name": "Kinetic Bold",      "summary": "High-contrast, oversized type, motion-forward." },
-        { "id": "direction-c", "name": "Warm Organic",      "summary": "Soft shapes, textured, friendly." }
+        { "id": "direction-a", "name": "Quiet Passbook", "summary": "The digital evolution of a paper passbook. Not a fintech dashboard." },
+        { "id": "direction-b", "name": "Kinetic Bold",   "summary": "The energy of a race-day timing board. Not a corporate deck." },
+        { "id": "direction-c", "name": "Warm Organic",   "summary": "The feel of a handwritten recipe card. Not a wellness startup." }
       ]
     }
   ]
@@ -132,7 +159,8 @@ The dashboard needs only structure + labels; it derives file paths by convention
 
 Rules: `directions` must have exactly as many entries as configured above (see *Configured
 skills*), with ids matching that list exactly (`direction-a`, `direction-b`, …). `createdAt` is
-shown in the dashboard's run picker, so always set it. `skills` must list the skills this run was
+shown in the dashboard's run picker, so always set it. `summary` is the direction itself, not a
+label for it — anchor plus anti-reference, one sentence (see *Writing a direction*). `skills` must list the skills this run was
 actually built with, using the ids from *Configured skills* — the dashboard reads it to lay out
 columns, so a run stays viewable even after the configuration changes. Do **not** list file
 paths; the dashboard builds those by convention.

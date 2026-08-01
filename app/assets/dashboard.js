@@ -20,6 +20,7 @@ const state = {
   max: 6,
   directions: 3,           // configured for the next run
   maxDirections: 6,
+  subagents: true,         // one subagent per skill on the next run
   project: { empty: false, styling: null, themeFile: null },
   aspects: [],             // what Apply can port, server-owned
 };
@@ -88,6 +89,7 @@ async function loadConfig() {
     state.max = cfg.max || 6;
     state.directions = cfg.directions || 3;
     state.maxDirections = cfg.maxDirections || 6;
+    state.subagents = cfg.subagents !== false;
   } catch { /* offline preview: keep defaults */ }
 }
 
@@ -182,10 +184,38 @@ function sortDraft() {
   });
 }
 
+/* States the actual shape of the run, so the cost of the choice is visible at
+   the moment it's made rather than discovered later. */
+function paintSubagents() {
+  const on = state.subagents;
+  const ns = draft.length || 1;
+  const nd = directionsDraft;
+  $("#subagents-toggle").checked = on;
+  $("#subagents-note").textContent = on
+    ? `One subagent per skill, ${ns} in total. Each builds all ${nd} direction${nd === 1 ? "" : "s"} for its skill, so the skills never see each other's work.`
+    : `Claude builds all ${nd * ns} design${nd * ns === 1 ? "" : "s"} in one context. Cheaper, but later designs drift toward earlier ones.`;
+}
+
+let saveSubagentsTimer = null;
+function scheduleSaveSubagents() {
+  clearTimeout(saveSubagentsTimer);
+  saveSubagentsTimer = setTimeout(async () => {
+    try {
+      const res = await fetch("/api/setSubagents", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ subagents: state.subagents }),
+      });
+      if (!res.ok) throw new Error();
+      toast(state.subagents ? "Subagents on" : "Subagents off");
+    } catch { toast("Couldn't save that setting"); }
+  }, 400);
+}
+
 function paintSkillsCount() {
   $("#skills-count").textContent = draft.length
     ? `${draft.length} selected · ${draft.length} version${draft.length === 1 ? "" : "s"} per direction`
     : "Pick at least one — nothing saved yet";
+  paintSubagents(); // subagent count is one per skill, so it moves with this
 }
 
 function addCustomSkill() {
@@ -229,6 +259,7 @@ function paintDirectionsControl() {
   $("#directions-value").textContent = directionsDraft;
   $("#directions-minus").disabled = directionsDraft <= 1;
   $("#directions-plus").disabled = directionsDraft >= state.maxDirections;
+  paintSubagents(); // the note quotes the direction count
 }
 
 let saveDirectionsTimer = null;
@@ -347,6 +378,7 @@ function wireChrome() {
   $("#skills-close").onclick = closeSkillsSheet;
   $("#skills-sheet").addEventListener("click", (e) => { if (e.target.id === "skills-sheet") closeSkillsSheet(); });
   $("#skills-add-btn").onclick = addCustomSkill;
+  $("#subagents-toggle").onchange = (e) => { state.subagents = e.target.checked; paintSubagents(); scheduleSaveSubagents(); };
   $("#skills-custom").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCustomSkill(); } });
   $("#directions-minus").onclick = () => {
     if (directionsDraft <= 1) return;
@@ -387,14 +419,142 @@ function render() {
 
 function renderMeta() {
   const r = state.run;
-  const nd = (r.directions || []).length, ns = skillsOf(r).length;
+  const skills = skillsOf(r);
+  const nd = (r.directions || []).length, ns = skills.length;
   $("#run-meta").innerHTML = "";
+
+  /* The subagent prompt is the same for every column apart from which skill it
+     names, so it shows once here. Each direction is two lines and renders inline
+     under its own heading, so it needs no control of its own. */
+  const prompts = el("div", { className: "doc-row" });
+  const promptSlot = el("div", { className: "doc-slot" });
+  prompts.append(promptSlot);
+  attachDoc(promptSlot, {
+    path: `designs/${r.slug}/prompts/subagent.md`,
+    label: "Subagent prompt",
+    className: "doc--prompt",
+  });
+
   const card = el("div", { className: "card" }, [
     el("h2", { textContent: r.title || r.slug }),
     el("p", { className: "prompt", textContent: r.prompt || "" }),
     el("div", { className: "stamp", textContent: [r.createdAt, `${nd} directions × ${ns} skill${ns === 1 ? "" : "s"} = ${nd * ns} variations`].filter(Boolean).join("  ·  ") }),
+    prompts,
   ]);
   $("#run-meta").append(card);
+}
+
+/* Briefs and prompts are optional: runs generated before they existed simply
+   don't have them, so a 404 means "hide the control", never an error. */
+const docCache = new Map();
+async function fetchDoc(path) {
+  if (docCache.has(path)) return docCache.get(path);
+  const p = fetch(path, { cache: "no-store" })
+    .then((res) => (res.ok ? res.text() : null))
+    .catch(() => null);
+  docCache.set(path, p);
+  return p;
+}
+
+/* The prompt is written as markdown and read by a person, so render it rather
+   than dumping the source. Deliberately small: the block types Claude actually
+   writes in a prompt, nothing more. Everything is built as DOM nodes — no
+   innerHTML — so a stray angle bracket stays text. */
+function inline(text) {
+  const out = [];
+  const re = /`([^`]+)`|\*\*([^*]+?)\*\*|(?:\*|_)([^*_]+?)(?:\*|_)/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(document.createTextNode(text.slice(last, m.index)));
+    /* strong/em recurse so `code` nested inside bold still renders as code */
+    if (m[1] != null) out.push(el("code", { textContent: m[1] }));
+    else if (m[2] != null) out.push(el("strong", {}, inline(m[2])));
+    else out.push(el("em", {}, inline(m[3])));
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(document.createTextNode(text.slice(last)));
+  return out;
+}
+
+function markdown(src) {
+  const lines = src.split("\n");
+  const nodes = [];
+  let i = 0;
+  const isBullet = (l) => /^\s*(?:[-*+]|\d+[.)])\s+/.test(l);
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    if (!line.trim()) { i++; continue; }
+
+    if (/^```/.test(line)) {
+      const body = [];
+      i++;
+      while (i < lines.length && !/^```/.test(lines[i])) body.push(lines[i++]);
+      i++;
+      nodes.push(el("pre", {}, el("code", { textContent: body.join("\n") })));
+      continue;
+    }
+
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      nodes.push(el("h" + Math.min(h[1].length + 2, 6), {}, inline(h[2].trim())));
+      i++;
+      continue;
+    }
+
+    if (/^\s*(?:[-*_]\s*){3,}$/.test(line)) { nodes.push(el("hr")); i++; continue; }
+
+    if (/^\s*>/.test(line)) {
+      const body = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) body.push(lines[i++].replace(/^\s*>\s?/, ""));
+      nodes.push(el("blockquote", {}, markdown(body.join("\n"))));
+      continue;
+    }
+
+    if (isBullet(line)) {
+      const ordered = /^\s*\d+[.)]\s/.test(line);
+      const list = el(ordered ? "ol" : "ul");
+      while (i < lines.length && isBullet(lines[i])) {
+        const item = [lines[i++].replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "")];
+        /* continuation lines of the same bullet */
+        while (i < lines.length && lines[i].trim() && !isBullet(lines[i]) && /^\s{2,}/.test(lines[i]))
+          item.push(lines[i++].trim());
+        list.append(el("li", {}, inline(item.join(" "))));
+      }
+      nodes.push(list);
+      continue;
+    }
+
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !isBullet(lines[i]) &&
+           !/^(?:```|#{1,6}\s|\s*>)/.test(lines[i])) para.push(lines[i++].trim());
+    nodes.push(el("p", {}, inline(para.join(" "))));
+  }
+  return nodes;
+}
+
+/* A collapsed "show the text" control that only appears once the file is known
+   to exist, so the grid never renders a toggle that opens nothing. */
+function attachDoc(host, { path, label, className }) {
+  fetchDoc(path).then((text) => {
+    if (!text || !text.trim()) return;
+    const panel = el("div", { className: "doc__body", hidden: true }, [
+      el("div", { className: "doc__text md" }, markdown(text.trim())),
+    ]);
+    const btn = el("button", {
+      className: "doc__toggle", type: "button", textContent: label,
+    });
+    btn.setAttribute("aria-expanded", "false");
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+      btn.classList.toggle("is-open", open);
+    };
+    host.append(el("div", { className: "doc " + (className || "") }, [btn, panel]));
+  });
 }
 
 function renderGrid(stage) {

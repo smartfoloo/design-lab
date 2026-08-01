@@ -66,7 +66,10 @@
 * { box-sizing: border-box; }
 .ic { display: block; flex: none; }
 [hidden] { display: none !important; }
-html, body { margin: 0; }
+/* No rubber-band at the top and bottom of the page, and inner panels don't
+   chain their scroll out to the page once they hit their own end. */
+html, body { margin: 0; overscroll-behavior: none; }
+.run-picker__menu, .modal__stage, .skills-list, .insp__body { overscroll-behavior: contain; }
 body {
   background: var(--bg);
   color: var(--ink);
@@ -210,6 +213,63 @@ h1, h2, h3, h4, .sheet__section {
   margin: 0; font-size: var(--text-label); color: var(--ink-soft);
   font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 }
+
+/* The subagent prompt. Collapsed by default so the run header stays scannable;
+   the control only renders when the file actually exists. */
+.doc-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
+.doc-slot:empty { display: none; }
+.doc { margin-top: var(--space-2); }
+.doc-row .doc { margin-top: 0; }
+.doc__toggle {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  font: inherit; font-size: var(--text-label); color: var(--ink-soft);
+  background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+  padding: var(--space-1) var(--space-2); margin-left: calc(var(--space-2) * -1);
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.doc__toggle::before {
+  content: "›"; display: inline-block; font-size: 1.1em; line-height: 1;
+  transition: transform var(--dur) var(--ease-out);
+}
+.doc__toggle:hover { background: var(--fill-hover); color: var(--ink); }
+.doc__toggle.is-open { color: var(--ink); }
+.doc__toggle.is-open::before { transform: rotate(90deg); }
+.doc__body {
+  margin-top: var(--space-2); padding: var(--space-4);
+  max-width: 80ch; background: var(--fill-hover); border-radius: 10px;
+}
+.doc__text {
+  max-width: 72ch; overflow-wrap: anywhere;
+  font-size: var(--text-label); line-height: var(--lh-body); color: var(--ink);
+}
+/* Rendered markdown. Spacing is set on the gaps between blocks rather than on
+   each block, so the panel has no stray leading or trailing space. */
+.md > * { margin: 0; }
+.md > * + * { margin-top: var(--space-3); }
+.md h3, .md h4, .md h5, .md h6 {
+  font-size: var(--text-body); font-weight: var(--weight-subhead);
+  line-height: var(--lh-tight); color: var(--ink);
+}
+.md h4, .md h5, .md h6 { font-size: var(--text-label); }
+.md > * + :is(h3, h4, h5, h6) { margin-top: var(--space-4); }
+.md ul, .md ol { padding-left: 1.35em; }
+.md li + li { margin-top: var(--space-1); }
+.md strong { font-weight: var(--weight-subhead); color: var(--ink); }
+.md code {
+  font-family: var(--font-mono); font-size: 0.92em;
+  background: var(--fill-active); border-radius: 5px; padding: 0.1em 0.35em;
+}
+.md pre {
+  padding: var(--space-3); border-radius: 8px; background: var(--fill-active);
+  overflow-x: auto; overscroll-behavior-x: contain;
+}
+.md pre code { background: none; padding: 0; }
+.md blockquote {
+  padding-left: var(--space-3); border-left: 2px solid var(--line);
+  color: var(--ink-soft);
+}
+.md hr { border: 0; border-top: 1px solid var(--line); }
+.doc--prompt .doc__body { max-height: 60vh; overflow: auto; overscroll-behavior: contain; }
 
 /* Stage */
 .stage { max-width: 1400px; margin: var(--space-5) auto 0; padding: 0 var(--space-5); }
@@ -415,6 +475,24 @@ button.primary:active, button.ghost:active { transform: translateY(1px); }
 }
 .directions-row__label { font-size: var(--text-label); font-weight: var(--weight-ui); color: var(--ink); }
 .directions-row__label small { display: block; font-weight: var(--weight-body); font-size: var(--text-caption); color: var(--ink-soft); margin-top: 1px; }
+/* Subagent toggle. Same control vocabulary as the skill rows. */
+.subagents-row {
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  padding: var(--space-3); margin-top: var(--space-4);
+  border-radius: 10px; cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+.subagents-row:hover { background: var(--fill-hover); }
+.subagents-row:has(input:checked) { background: var(--fill-active); }
+.subagents-row:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.subagents-row input {
+  flex: 0 0 auto; width: 15px; height: 15px; margin: var(--space-0) 0 0;
+  accent-color: var(--accent); cursor: pointer; font: inherit;
+}
+.subagents-row__text { display: flex; flex-direction: column; gap: var(--space-0); min-width: 0; }
+.subagents-row__label { font-size: var(--text-label); font-weight: var(--weight-ui); }
+.subagents-row small { font-size: var(--text-caption); color: var(--ink-soft); text-wrap: pretty; }
+
 .stepper { display: inline-flex; align-items: center; gap: var(--space-2); }
 .stepper__btn {
   width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 8px;
