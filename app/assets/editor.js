@@ -84,6 +84,7 @@ function renderInspector() {
   if (!ed.discovered.length) {
     body.append(el("p", { className: "insp__hint", textContent: "No color variables found. Designs must declare their palette on :root to be editable." }));
   } else {
+    const group = el("div", { className: "group group--tight" });
     ed.discovered.forEach((t) => {
       const current = ed.tokens[t.name] || t.hex;
       const input = el("input", { type: "color", value: current });
@@ -94,11 +95,12 @@ function renderInspector() {
         ed.doc?.documentElement.style.setProperty(t.name, input.value);
         setDirty();
       };
-      body.append(el("label", { className: "insp__row" }, [
-        el("span", { textContent: pretty(t.name) }),
-        el("span", { className: "insp__color" }, [hex, input]),
+      group.append(el("div", { className: "group__row" }, [
+        el("span", { className: "group__label", textContent: pretty(t.name) }),
+        el("span", { className: "group__control" }, [hex, input]),
       ]));
     });
+    body.append(group);
     const reset = el("button", { className: "ghost", textContent: "Reset unsaved changes" });
     reset.onclick = () => {
       ed.tokens = {};

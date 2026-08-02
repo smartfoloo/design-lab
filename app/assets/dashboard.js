@@ -13,8 +13,6 @@ const BASE_W = 1280; // virtual desktop width every thumbnail is rendered at
 const state = {
   manifest: null,
   run: null,
-  view: "grid",
-  compare: new Set(), // keys "slug|dirId|skillId"
   skills: LEGACY_SKILLS,   // configured for the next run
   presets: [],
   max: 6,
@@ -38,7 +36,6 @@ const el = (tag, props = {}, kids = []) => {
   return n;
 };
 
-const keyOf = (run, dir, skill) => `${run.slug}|${dir.id}|${skill.id}`;
 const pathOf = (run, dir, skill) =>
   `designs/${run.slug}/${dir.id}/${skill.id}/index.html`;
 
@@ -74,8 +71,8 @@ function paintStaticIcons() {
   $("#modal-close").innerHTML = icon("close");
   $("#skills-close").innerHTML = icon("close");
   $("#apply-scope-close").innerHTML = icon("close");
-  $("#directions-minus").innerHTML = icon("minus", 14);
-  $("#directions-plus").innerHTML = icon("plus", 14);
+  $("#directions-plus").innerHTML = icon("chevron", 14);   // rotated up in CSS
+  $("#directions-minus").innerHTML = icon("chevron", 14);
 }
 
 /* ---------- skills configuration ---------- */
@@ -143,16 +140,17 @@ function renderSkillsSheet() {
       const on = inDraft(entry.id);
       const isCustom = !known.has(entry.id);
       const authorText = isCustom ? "from your Claude" : (entry.author ? `by ${entry.author}` : null);
-      const box = el("input", { type: "checkbox", checked: on });
-      const row = el("label", { className: "skill-opt" }, [
-        box,
-        el("span", { className: "skill-opt__text" }, [
-          el("span", { className: "skill-opt__name" }, [
+      const box = el("input", { type: "checkbox", checked: on, className: "sr-only" });
+      const row = el("label", { className: "group__row" }, [
+        el("span", { className: "group__text" }, [
+          el("span", { className: "group__label" }, [
             document.createTextNode(entry.label + " "),
-            authorText ? el("span", { className: "skill-opt__author", textContent: authorText }) : null,
+            authorText ? el("span", { className: "group__author", textContent: authorText }) : null,
           ]),
-          el("span", { className: "skill-opt__blurb", textContent: entry.blurb || "" }),
+          el("span", { className: "group__desc", textContent: entry.blurb || "" }),
+          weightOf(entry, isCustom),
         ]),
+        el("div", { className: "group__control" }, [box, el("span", { className: "check", "aria-hidden": "true" })]),
       ]);
       /* Toggle in place rather than re-rendering the list, so keyboard focus
          stays on the control the user just used. */
@@ -168,7 +166,37 @@ function renderSkillsSheet() {
       list.append(row);
     });
 
+  renderAddSkill();
   paintSkillsCount();
+}
+
+/* How much instruction the skill actually loads. Its own line under the blurb
+   rather than a suffix on it: the blurb is a sentence, and hanging a second
+   clause off its full stop read as one run-on. Rough on purpose — the point is
+   the order of magnitude, since that's what separates a light skill from one
+   that dominates the subagent's context. */
+function weightOf(entry, isCustom) {
+  if (isCustom || entry.id === "none") return null;
+  if (!entry.size) {
+    return el("span", { className: "group__meta is-danger", textContent: "Not installed in your Claude Code" });
+  }
+  const k = entry.size / 1000;
+  const shown = k >= 10 ? `${Math.round(k)}k` : `${k.toFixed(1)}k`;
+  return el("span", { className: "group__meta", textContent: `~${shown} characters of instructions` });
+}
+
+/* Deliberately outside the group: this isn't one more option in the list, it's
+   how you add options to it. The Add button only appears once there's
+   something to submit, so the resting state is just an input. */
+function renderAddSkill() {
+  const host = $("#skills-add");
+  host.innerHTML = "";
+  const input = el("input", { id: "skills-custom", type: "text", placeholder: "Add a skill by name, e.g. frontend-design" });
+  const btn = el("button", { id: "skills-add-btn", className: "ghost", textContent: "Add", hidden: true });
+  btn.onclick = addCustomSkill;
+  input.addEventListener("input", () => { btn.hidden = !input.value.trim(); });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCustomSkill(); } });
+  host.append(input, btn);
 }
 
 /* Skill order is grid column order, so it must follow the list the user sees
@@ -256,10 +284,22 @@ async function saveSkills() {
 
 /* ---------- directions configuration ---------- */
 function paintDirectionsControl() {
-  $("#directions-value").textContent = directionsDraft;
+  $("#directions-value").value = directionsDraft;
   $("#directions-minus").disabled = directionsDraft <= 1;
   $("#directions-plus").disabled = directionsDraft >= state.maxDirections;
   paintSubagents(); // the note quotes the direction count
+}
+
+/* Typed input, so it needs its own clamp — the buttons can only ever land on
+   an in-range value, but a keyboard can type anything, including nothing.
+   An empty or non-numeric field reverts to the last committed value rather
+   than falling through to Number("") === 0 and jumping to the floor. */
+function commitDirectionsInput(raw) {
+  const trimmed = raw.trim();
+  const n = trimmed === "" ? NaN : Math.round(Number(trimmed));
+  directionsDraft = Number.isFinite(n) ? Math.min(state.maxDirections, Math.max(1, n)) : directionsDraft;
+  paintDirectionsControl();
+  scheduleSaveDirections();
 }
 
 let saveDirectionsTimer = null;
@@ -310,7 +350,6 @@ function buildRunPicker(runs) {
     item.onclick = () => {
       state.run = r;
       localStorage.setItem("dl:run", r.slug);
-      state.compare.clear();
       [...menu.children].forEach((c) => c.classList.toggle("is-on", c === item));
       paint(); close(); render();
     };
@@ -356,17 +395,7 @@ const paintAllSegs = () => document.querySelectorAll(".seg").forEach(paintSeg);
 
 /* ---------- chrome wiring ---------- */
 function wireChrome() {
-  initSeg($("#view-toggle"));
   initSeg($("#device-toggle"));
-  $("#view-toggle").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    state.view = b.dataset.view;
-    $("#view-toggle").querySelectorAll("button").forEach((c) => c.classList.toggle("is-active", c === b));
-    paintSeg($("#view-toggle"));
-    render();
-  });
-  $("#compare-clear").onclick = () => { state.compare.clear(); render(); };
-  $("#compare-open").onclick = () => { state.view = "compare"; syncViewButtons(); render(); };
   $("#modal-close").onclick = closeModal;
   $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
   $("#apply-btn").onclick = openApplyScope;
@@ -377,9 +406,7 @@ function wireChrome() {
   $("#skills-btn").onclick = openSkillsSheet;
   $("#skills-close").onclick = closeSkillsSheet;
   $("#skills-sheet").addEventListener("click", (e) => { if (e.target.id === "skills-sheet") closeSkillsSheet(); });
-  $("#skills-add-btn").onclick = addCustomSkill;
   $("#subagents-toggle").onchange = (e) => { state.subagents = e.target.checked; paintSubagents(); scheduleSaveSubagents(); };
-  $("#skills-custom").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCustomSkill(); } });
   $("#directions-minus").onclick = () => {
     if (directionsDraft <= 1) return;
     directionsDraft--; paintDirectionsControl(); scheduleSaveDirections();
@@ -388,6 +415,13 @@ function wireChrome() {
     if (directionsDraft >= state.maxDirections) return;
     directionsDraft++; paintDirectionsControl(); scheduleSaveDirections();
   };
+  $("#directions-value").addEventListener("input", (e) => {
+    e.target.value = e.target.value.replace(/[^0-9]/g, "");
+  });
+  $("#directions-value").addEventListener("blur", (e) => commitDirectionsInput(e.target.value));
+  $("#directions-value").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); e.target.blur(); }
+  });
   $("#apply-copy").onclick = async (e) => {
     try { await navigator.clipboard.writeText($("#apply-prompt").textContent); e.target.textContent = "Copied"; }
     catch { e.target.textContent = "Select & copy"; }
@@ -402,18 +436,11 @@ function wireChrome() {
   });
   window.addEventListener("resize", debounce(() => { sizeAllFrames(); paintAllSegs(); }, 120));
 }
-function syncViewButtons() {
-  $("#view-toggle").querySelectorAll("button").forEach((c) => c.classList.toggle("is-active", c.dataset.view === state.view));
-  paintSeg($("#view-toggle"));
-}
-
 /* ---------- render ---------- */
 function render() {
   renderMeta();
   const stage = $("#stage"); stage.innerHTML = "";
-  if (state.view === "grid") renderGrid(stage);
-  else renderSelection(stage, [...state.compare]);
-  updateCompareBar();
+  renderGrid(stage);
   requestAnimationFrame(sizeAllFrames);
 }
 
@@ -579,33 +606,21 @@ function renderGrid(stage) {
   });
 }
 
-function renderSelection(stage, keys) {
-  if (!keys.length) {
-    stage.append(el("div", { className: "empty", textContent: "Select variations (＋) in Grid view to compare them here." }));
-    return;
-  }
-  const grid = el("div", { className: "compare-grid" });
-  keys.forEach((k) => {
-    const { dir, skill } = resolveKey(k); if (!dir) return;
-    grid.append(makeCell(state.run, dir, skill, true));
-  });
-  stage.append(grid);
-}
-
 function authorOf(skill) {
   if (skill.id === "none") return null;
   const known = state.presets.find((p) => p.id === skill.id);
   return known ? (known.author ? `by ${known.author}` : null) : "from your Claude";
 }
 
-function makeCell(run, dir, skill, big = false) {
-  const k = keyOf(run, dir, skill);
+function makeCell(run, dir, skill) {
   const path = pathOf(run, dir, skill);
-  const inCmp = state.compare.has(k);
   const author = authorOf(skill);
 
-  const cmpBtn = el("button", { className: "cmp" + (inCmp ? " is-on" : ""), title: "Add to compare", innerHTML: icon("plus", 16) });
-  cmpBtn.onclick = (e) => { e.stopPropagation(); state.compare.has(k) ? state.compare.delete(k) : state.compare.add(k); render(); };
+  const openBtn = el("a", {
+    className: "cell__open", href: path, target: "_blank", rel: "noopener",
+    title: "Open in new tab", "aria-label": "Open in new tab", innerHTML: icon("open", 16),
+  });
+  openBtn.onclick = (e) => e.stopPropagation(); // don't also trigger the modal underneath
 
   /* tabindex -1: these are thumbnails, not documents. Without it, Tab walks into
      every preview and the user traverses nine whole landing pages. */
@@ -614,13 +629,13 @@ function makeCell(run, dir, skill, big = false) {
   const frame = el("div", { className: "cell__frame" }, [preview]);
   frame.onclick = () => openModal(run, dir, skill);
 
-  const cell = el("article", { className: "cell" + (inCmp ? " is-selected" : "") + (big ? " cell--big" : "") }, [
+  const cell = el("article", { className: "cell" }, [
     el("div", { className: "cell__bar" }, [
       el("div", { className: "skill-badge" }, [
         el("span", { className: "skill-badge__name", textContent: skill.label }),
         author ? el("span", { className: "skill-badge__author", textContent: author }) : null,
       ]),
-      el("div", { className: "cell__actions" }, [cmpBtn]),
+      el("div", { className: "cell__actions" }, [openBtn]),
     ]),
     frame,
   ]);
@@ -691,24 +706,32 @@ function renderAspects() {
 
   const row = (id, label, note, cls) => {
     const l = document.createElement("label");
-    l.className = "aspect" + (cls ? " " + cls : "");
+    l.className = "group__row" + (cls ? " " + cls : "");
     const box = document.createElement("input");
-    box.type = "checkbox"; box.checked = true;
+    box.type = "checkbox"; box.checked = true; box.className = "sr-only";
     if (id) box.dataset.aspect = id; else box.id = "aspect-full";
     const text = document.createElement("span");
-    text.className = "aspect__label"; text.textContent = label;
-    l.append(box, text);
+    text.className = "group__text";
+    const labelEl = document.createElement("span");
+    labelEl.className = "group__label"; labelEl.textContent = label;
+    text.append(labelEl);
     if (note) {
       const n = document.createElement("span");
-      n.className = "aspect__note"; n.textContent = note;
-      l.append(n);
+      n.className = "group__desc"; n.textContent = note;
+      text.append(n);
     }
+    const control = document.createElement("div");
+    control.className = "group__control";
+    const check = document.createElement("span");
+    check.className = "check"; check.setAttribute("aria-hidden", "true");
+    control.append(box, check);
+    l.append(text, control);
     list.append(l);
     return box;
   };
 
-  const full = row(null, "Full design", "", "aspect--full");
-  state.aspects.forEach((a) => row(a.id, a.label, a.note, "aspect--child"));
+  const full = row(null, "Full design", "", "group__row--full");
+  state.aspects.forEach((a) => row(a.id, a.label, a.note, "group__row--child"));
 
   full.onchange = () => {
     document.querySelectorAll("#aspects-list input[data-aspect]").forEach((i) => (i.checked = full.checked));
@@ -783,16 +806,4 @@ window.DL = {
 };
 
 /* ---------- helpers ---------- */
-function resolveKey(k) {
-  const [slug, dirId, skillId] = k.split("|");
-  const run = (state.manifest.runs || []).find((r) => r.slug === slug) || state.run;
-  const dir = (run.directions || []).find((d) => d.id === dirId);
-  const skill = skillsOf(run).find((s) => s.id === skillId);
-  return { run, dir, skill };
-}
-function updateCompareBar() {
-  const bar = $("#compare-bar"); const n = state.compare.size;
-  bar.hidden = n === 0 || state.view !== "grid";
-  $("#compare-count").textContent = `${n} selected`;
-}
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }

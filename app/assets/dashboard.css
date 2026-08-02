@@ -1,3 +1,22 @@
+/* Variable font, weight 300–800. Two files split by unicode range so a page that
+   never uses extended Latin doesn't pay for it. */
+@font-face {
+  font-family: "Public Sans";
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("fonts/public-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Public Sans";
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("fonts/public-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   --bg: #f6f7f9;
   --panel: #ffffff;
@@ -8,6 +27,7 @@
   --line-strong: #8f949e;   /* control boundaries: 3.04:1 against --panel */
   --accent: #4f46e5;
   --accent-soft: #eef0ff;
+  --danger: #b4232c;
 
   /* Controls carry state with fill, not outline: nothing at rest, a wash on
      hover, and that wash held once selected. Accent is reserved for the toggle
@@ -15,13 +35,23 @@
   --fill-hover: #f1f2f4;
   --fill-active: #e7e9ed;
   --shadow: 0 1px 2px rgba(16, 18, 25, .05), 0 8px 24px rgba(16, 18, 25, .06);
-  --radius: 14px;
+
+  /* One radius family, four steps. Every border-radius in the app comes from
+     here (999px pills are the one exception) so containment reads as one
+     grammar instead of a dozen slightly-different roundings. */
+  --r-sheet: 16px;    /* sheet + modal cards — the largest floating surfaces */
+  --r-card: 12px;     /* group cards, preview cells */
+  --r-control: 10px;  /* buttons, inputs, seg, stepper, run picker */
+  --r-chip: 7px;      /* icon buttons, badges, small squares, checkboxes */
+
   --frame-h: 300px;
   --ctrl-h: 36px;   /* every bar control is this tall */
 
   /* Two voices. Sans is the interface talking; mono is the machine reporting
-     a fact it generated — dates, counts, ids, hex values, the prompt to paste. */
-  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+     a fact it generated — dates, counts, ids, hex values, the prompt to paste.
+     Public Sans leads the UI stack; the system stack rides behind it as
+     fallback until the font loads (or if it fails to). */
+  --font-ui: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   /* Five steps at a ~1.15 ratio, semantic names. 12 and 14 are gone: they sat
@@ -32,8 +62,10 @@
   --text-subhead: 1.0625rem; /* 17 — section headings */
   --text-head: 1.25rem;      /* 20 — the one page-level title */
 
-  /* Weight carries role, so size doesn't have to do it alone. */
-  --weight-body: 400;
+  /* Weight carries role, so size doesn't have to do it alone. Body rides light —
+     Public Sans's 300 stays readable at these sizes and keeps prose quiet
+     against the heavier UI/subhead/head steps. */
+  --weight-body: 300;
   --weight-ui: 500;
   --weight-subhead: 600;
   --weight-head: 700;
@@ -69,11 +101,11 @@
 /* No rubber-band at the top and bottom of the page, and inner panels don't
    chain their scroll out to the page once they hit their own end. */
 html, body { margin: 0; overscroll-behavior: none; }
-.run-picker__menu, .modal__stage, .skills-list, .insp__body { overscroll-behavior: contain; }
+.run-picker__menu, .modal__stage, .insp__body { overscroll-behavior: contain; }
 body {
   background: var(--bg);
   color: var(--ink);
-  font: var(--text-body)/1.5 var(--font-ui);
+  font: var(--weight-body) var(--text-body)/1.5 var(--font-ui);
   -webkit-font-smoothing: antialiased;
   padding-bottom: var(--space-7);
 }
@@ -88,7 +120,7 @@ body {
 
 /* Headings share one voice: tighter leading, balanced wrapping, one weight step
    above the UI labels so weight alone separates the roles. */
-h1, h2, h3, h4, .sheet__section {
+h1, h2, h3, h4 {
   line-height: var(--lh-tight);
   font-weight: var(--weight-subhead);
   text-wrap: balance;
@@ -114,7 +146,7 @@ h1, h2, h3, h4, .sheet__section {
 .topbar__left { display: flex; align-items: center; gap: var(--space-3); }
 .logo {
   display: grid; place-items: center; width: 38px; height: 38px;
-  background: var(--accent); color: #fff; border-radius: 11px; font-size: var(--text-head);
+  background: var(--accent); color: #fff; border-radius: var(--r-control); font-size: var(--text-head);
 }
 /* Chrome identity, not content. The run title below owns --text-head; the app
    name deliberately sits a step under it so the subject of the page leads. */
@@ -128,8 +160,7 @@ h1, h2, h3, h4, .sheet__section {
 /* Every control that sits in a bar is exactly --ctrl-h tall, so no bar zig-zags.
    The logo is the one exception: it is an identity mark, not a control. */
 .run-picker__btn, .seg, .skills-btn,
-.modal__actions .ghost, .modal__actions button.primary,
-.compare-bar button {
+.modal__actions .ghost, .modal__actions button.primary {
   height: var(--ctrl-h);
   box-sizing: border-box;
   /* Bar controls are sized, not squashed: without this, flex shrink turns the
@@ -137,7 +168,7 @@ h1, h2, h3, h4, .sheet__section {
   flex: none;
 }
 /* Fixed height means vertical padding can't set it; centre the label instead. */
-.modal__actions button.primary, .compare-bar button {
+.modal__actions button.primary {
   display: inline-flex; align-items: center; justify-content: center;
   padding-block: 0;
 }
@@ -147,7 +178,7 @@ h1, h2, h3, h4, .sheet__section {
 .run-picker { position: relative; }
 .run-picker__btn {
   display: flex; align-items: center; gap: var(--space-3); font: inherit; cursor: pointer;
-  background: transparent; border: 0; border-radius: 10px;
+  background: transparent; border: 0; border-radius: var(--r-control);
   padding: 0 var(--space-3); min-width: 250px; text-align: left; color: var(--ink);
   transition: background-color var(--dur) var(--ease-out);
 }
@@ -160,12 +191,12 @@ h1, h2, h3, h4, .sheet__section {
 .run-picker__menu {
   position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-dropdown); min-width: 100%; max-width: 380px;
   max-height: 320px; overflow: auto; background: var(--panel); border: 1px solid var(--line);
-  border-radius: 12px; box-shadow: var(--shadow); padding: var(--space-1);
+  border-radius: var(--r-card); box-shadow: var(--shadow); padding: var(--space-1);
 }
 .run-opt {
   display: flex; flex-direction: column; gap: var(--space-0); width: 100%; text-align: left;
   font: inherit; cursor: pointer; background: transparent; border: 0; color: var(--ink);
-  padding: var(--space-2) var(--space-3); border-radius: 8px;
+  padding: var(--space-2) var(--space-3); border-radius: var(--r-control);
 }
 .run-opt:hover { background: var(--fill-hover); }
 .run-opt.is-on { background: var(--fill-active); }
@@ -178,11 +209,11 @@ h1, h2, h3, h4, .sheet__section {
    reason that has nothing to do with the selection. */
 .seg {
   position: relative; display: inline-flex; align-items: stretch;
-  border-radius: 10px; padding: 0;
+  border-radius: var(--r-control); padding: 0;
 }
 .seg__thumb {
   position: absolute; top: 0; bottom: 0; left: 0;
-  border-radius: 10px; background: var(--fill-active); pointer-events: none;
+  border-radius: var(--r-control); background: var(--fill-active); pointer-events: none;
   transform: translateX(var(--thumb-x, 0)); width: var(--thumb-w, 0);
   transition: transform var(--dur) var(--ease-out), width var(--dur) var(--ease-out);
 }
@@ -192,7 +223,7 @@ h1, h2, h3, h4, .sheet__section {
   position: relative; z-index: 1;
   font: inherit; font-size: var(--text-label); font-weight: var(--weight-ui);
   border: 0; background: transparent; color: var(--ink-soft);
-  padding: 0 var(--space-3); border-radius: 10px; cursor: pointer;
+  padding: 0 var(--space-3); border-radius: var(--r-control); cursor: pointer;
   display: inline-flex; align-items: center;
   transition: color var(--dur) var(--ease-out);
 }
@@ -223,7 +254,7 @@ h1, h2, h3, h4, .sheet__section {
 .doc__toggle {
   display: inline-flex; align-items: center; gap: var(--space-2);
   font: inherit; font-size: var(--text-label); color: var(--ink-soft);
-  background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+  background: transparent; border: 0; border-radius: var(--r-chip); cursor: pointer;
   padding: var(--space-1) var(--space-2); margin-left: calc(var(--space-2) * -1);
   transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
 }
@@ -236,7 +267,7 @@ h1, h2, h3, h4, .sheet__section {
 .doc__toggle.is-open::before { transform: rotate(90deg); }
 .doc__body {
   margin-top: var(--space-2); padding: var(--space-4);
-  max-width: 80ch; background: var(--fill-hover); border-radius: 10px;
+  max-width: 80ch; background: var(--fill-hover); border-radius: var(--r-control);
 }
 .doc__text {
   max-width: 72ch; overflow-wrap: anywhere;
@@ -260,7 +291,7 @@ h1, h2, h3, h4, .sheet__section {
   background: var(--fill-active); border-radius: 5px; padding: 0.1em 0.35em;
 }
 .md pre {
-  padding: var(--space-3); border-radius: 8px; background: var(--fill-active);
+  padding: var(--space-3); border-radius: var(--r-chip); background: var(--fill-active);
   overflow-x: auto; overscroll-behavior-x: contain;
 }
 .md pre code { background: none; padding: 0; }
@@ -292,7 +323,7 @@ h1, h2, h3, h4, .sheet__section {
   grid-column: 1; grid-row: 1; align-self: center;
   display: grid; place-items: center; width: 26px; height: 26px;
   font-family: var(--font-mono); font-size: var(--text-label); font-weight: var(--weight-subhead); line-height: 1;
-  color: var(--accent); background: var(--accent-soft); border-radius: 7px;
+  color: var(--accent); background: var(--accent-soft); border-radius: var(--r-chip);
 }
 .direction__name { grid-column: 2; grid-row: 1; margin: 0; font-size: var(--text-subhead); }
 .direction__summary { grid-column: 2; grid-row: 2; margin: 0; max-width: 62ch; color: var(--ink-soft); font-size: var(--text-label); text-wrap: pretty; }
@@ -300,7 +331,12 @@ h1, h2, h3, h4, .sheet__section {
 @media (min-width: 641px) {
   .direction__head { grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline; }
   .direction__name { grid-column: 2; }
-  .direction__summary { grid-column: 3; grid-row: 1; }
+  /* Wide enough to actually use the row it was given; a two-line summary should
+     be the line length running out, not a cap set for the narrow layout. */
+  .direction__summary { grid-column: 3; grid-row: 1; max-width: 100ch; }
+  /* The badge belongs to the name, so it sits on the name's baseline rather than
+     drifting to the middle of however many lines the summary happens to take. */
+  .direction__badge { align-self: baseline; }
 }
 
 .cells { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: var(--space-4); }
@@ -308,26 +344,21 @@ h1, h2, h3, h4, .sheet__section {
 @media (max-width: 980px) { .cells { grid-template-columns: 1fr; } }
 
 .cell {
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-  overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card);
+  overflow: hidden; display: flex; flex-direction: column;
 }
-/* Selection has to read across the whole grid, not just at the card you're on.
-   Fill carries it; the accent stays on the toggle glyph in the bar. */
-.cell.is-selected { border-color: var(--line-strong); }
-.cell.is-selected .cell__bar { background: var(--fill-active); border-bottom-color: transparent; }
 .cell__bar { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); }
 /* The skill name is the axis you compare along, so it carries heading weight. */
 .skill-badge { font-size: var(--text-label); font-weight: var(--weight-subhead); }
 .skill-badge small { display: block; font-weight: var(--weight-body); color: var(--ink-soft); font-size: var(--text-caption); }
 .cell__actions { display: flex; gap: var(--space-1); }
 .cell__actions button, .cell__actions a {
-  width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px;
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-chip);
   padding: 0; border: 0; background: transparent; color: var(--ink-soft);
   cursor: pointer; text-decoration: none; font-size: var(--text-body);
   transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
 }
 .cell__actions button:hover, .cell__actions a:hover { background: var(--fill-hover); color: var(--ink); }
-.cell__actions .cmp.is-on { color: var(--accent); }
 
 .cell__frame { position: relative; height: var(--frame-h); overflow: hidden; background: var(--panel-2); cursor: pointer; }
 .cell__frame iframe { border: 0; display: block; background: #fff; }
@@ -338,15 +369,8 @@ h1, h2, h3, h4, .sheet__section {
 }
 .cell__frame:hover::after { opacity: 1; }
 
-/* Compare bar */
-.compare-bar {
-  position: fixed; bottom: var(--space-4); left: 50%; transform: translateX(-50%); z-index: var(--z-docked);
-  display: flex; align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
-}
-.compare-bar__actions { display: flex; gap: var(--space-2); }
 button.primary, button.ghost, .ghost {
-  font: inherit; font-size: var(--text-label); cursor: pointer; border-radius: 8px; padding: var(--space-2) var(--space-4);
+  font: inherit; font-size: var(--text-label); cursor: pointer; border-radius: var(--r-control); padding: var(--space-2) var(--space-4);
   border: 0; background: transparent; color: var(--ink); text-decoration: none;
   transition: background-color var(--dur) var(--ease-out);
 }
@@ -355,10 +379,10 @@ button.ghost:active, .ghost:active { background: var(--fill-active); }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.primary:hover { background: color-mix(in srgb, var(--accent) 88%, #000); border-color: color-mix(in srgb, var(--accent) 88%, #000); }
 button.primary:active, button.ghost:active { transform: translateY(1px); }
-
-/* Compare / favorites layout */
-.compare-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); margin-top: 8px; }
-.compare-grid .cell__frame { height: 460px; }
+/* The modal bar's icon buttons (edit, open, close) sit right under the pointer
+   as you scan the toolbar — the press shift read as a wobble there, not
+   feedback, so they stay flat on click. */
+.modal__actions button:active, .modal__actions .ghost:active { transform: none; }
 
 /* Modal */
 .modal { position: fixed; inset: 0; z-index: var(--z-modal); background: rgba(8,9,12,.66); display: flex; flex-direction: column; }
@@ -377,8 +401,10 @@ button.primary:active, button.ghost:active { transform: translateY(1px); }
 .modal__actions { display: flex; gap: var(--space-2); }
 
 .modal__body { flex: 1; min-height: 0; display: flex; }
-.modal__stage { flex: 1; min-width: 0; overflow: auto; display: flex; justify-content: center; padding: var(--space-4); background: var(--bg); }
-.modal__stage iframe { border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: var(--shadow); width: 100%; height: 100%; }
+/* No gutter: the preview is the thing being viewed, not a card floating in a
+   room. It runs flush to the bar above and every edge of the viewport. */
+.modal__stage { flex: 1; min-width: 0; overflow: auto; display: flex; justify-content: center; background: var(--bg); }
+.modal__stage iframe { border: 0; background: #fff; width: 100%; height: 100%; }
 .modal__stage .device-wrap { height: 100%; }
 #edit-toggle.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
@@ -386,79 +412,141 @@ button.primary:active, button.ghost:active { transform: translateY(1px); }
 .skills-btn {
   display: grid; place-items: center; width: var(--ctrl-h); padding: 0;
   cursor: pointer; background: transparent; border: 0;
-  border-radius: 10px; color: var(--ink); font: inherit;
+  border-radius: var(--r-control); color: var(--ink); font: inherit;
   transition: background-color var(--dur) var(--ease-out);
 }
 .skills-btn:hover { background: var(--fill-hover); }
 
-.skills-list { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-4) 0; max-height: 44vh; overflow: auto; }
-/* Same control as the Apply sheet: a native checkbox in a full-width label. */
-.skill-opt {
-  display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; text-align: left;
-  font: inherit; cursor: pointer; background: transparent; color: var(--ink);
-  border: 0; border-radius: 10px; padding: var(--space-3);
-  transition: background-color var(--dur) var(--ease-out);
+/* .group — the one container idiom for stacked settings/options across the app:
+   section heading outside, one bordered card, many rows. A 1px border does all
+   the containment work; there is no shadow and no per-row card, so selection
+   and grouping never compete with each other for the same visual weight. */
+.group {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--r-card); overflow: hidden;
 }
-.skill-opt:hover { background: var(--fill-hover); }
-.skill-opt:has(input:checked) { background: var(--fill-active); }
-.skill-opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.skill-opt input {
-  flex: 0 0 auto; width: 15px; height: 15px; margin: var(--space-0) 0 0; cursor: pointer; font: inherit;
-  accent-color: var(--accent);
+.group__row {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-4); padding: var(--space-3) var(--group-pad, var(--space-4));
 }
-.skill-opt__text { display: flex; flex-direction: column; gap: var(--space-0); min-width: 0; }
-.skill-opt__name { font-size: var(--text-label); font-weight: var(--weight-ui); }
-.skill-opt__blurb { font-size: var(--text-label); color: var(--ink-soft); }
+label.group__row { cursor: pointer; }
+/* Only rows that are themselves the control (a label wrapping a checkbox) take
+   a hover fill. A row that merely hosts a stepper or text input isn't something
+   you click, so it shouldn't look clickable. */
+label.group__row:hover { background: var(--fill-hover); }
+/* The signature detail: a divider that starts and stops at the row's own text
+   padding and never reaches the card border, so it reads as "between these two
+   rows" rather than "under every row." --group-pad lets a denser context (the
+   color inspector) shrink the inset without breaking the alignment between the
+   row padding and the line stopping at the same edge. */
+.group__row + .group__row::before {
+  content: ""; position: absolute; top: 0;
+  left: var(--group-pad, var(--space-4)); right: var(--group-pad, var(--space-4));
+  height: 1px; background: var(--line);
+}
+/* .group has overflow:hidden for the rounded corners, so an outward outline
+   would get clipped on the first/last row. Negative offset keeps the ring
+   inside the row's own box instead. The stepper row is excluded: the stepper
+   already draws its own focus ring (see .stepper:focus-within below), and a
+   second outline around the whole row on top of that just doubled up. */
+.group__row:not(.group__row--stepper):has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.group__text { display: flex; flex-direction: column; gap: var(--space-0); min-width: 0; flex: 1; }
+/* One step up from the rest of the chrome — this is the text people are in the
+   sheet to read, not a caption, so it takes the body size rather than the
+   label size everything else in a control bar uses. */
+.group__label { font-size: var(--text-body); font-weight: var(--weight-ui); color: var(--ink); }
+.group__author { font-size: var(--text-label); font-weight: var(--weight-body); color: var(--ink-soft); }
+.group__desc { font-size: var(--text-label); color: var(--ink-soft); text-wrap: pretty; }
+/* A fact about the option rather than a description of it — the skill's weight,
+   or the warning that it isn't installed. It gets its own line because the
+   description above is a sentence, and a clause hung off its full stop read as
+   one run-on rather than as separate information. */
+.group__meta { margin-top: var(--space-1); font-size: var(--text-label); color: var(--ink-soft); }
+.group__control { flex: none; display: flex; align-items: center; gap: var(--space-2); }
+.is-danger { color: var(--danger); }
 
-.skills-add { display: flex; gap: var(--space-2); }
-.skills-add input {
-  flex: 1; min-width: 0; font: inherit; font-size: var(--text-label); color: var(--ink);
-  background: var(--fill-hover); border: 0; border-radius: 9px; padding: var(--space-2) var(--space-3);
-  transition: background-color var(--dur) var(--ease-out);
+/* The heading that sits above a group: plain text, no border of its own. The
+   first one in a card sits right under the sheet's h3, which already carries
+   spacing, so it needs less air above it than the ones that follow. */
+.group-title {
+  font-size: var(--text-body); font-weight: var(--weight-subhead); color: var(--ink);
+  margin: var(--space-5) 0 var(--space-2);
 }
-.skills-add input:hover { background: var(--fill-active); }
-.skills-add input::placeholder { color: var(--ink-soft); }
+.group-title:first-of-type { margin-top: var(--space-3); }
+
+/* Shared checkbox visual: the native input stays in the DOM (sr-only) for
+   semantics and :has(); this box is drawn next to it so the checked state can
+   be styled without touching a real checkbox's UA chrome. One visual for every
+   sheet — skills and apply-scope both key off .group__row:has(input:checked). */
+.check {
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-chip);
+  transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+.check::after {
+  content: ""; width: 5px; height: 9px; margin-top: -2px;
+  border: solid var(--panel); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0.6);
+  opacity: 0; transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+.group__row:has(input:checked) .check { background: var(--ink); border-color: var(--ink); }
+.group__row:has(input:checked) .check::after { opacity: 1; transform: rotate(45deg) scale(1); }
+
 .skills-count { flex: 1; font-size: var(--text-label); color: var(--ink-soft); }
 
+/* Deliberately not another .group__row: adding a skill isn't an option in the
+   list, so it sits below the card rather than as its last compartment. Input
+   and button share the group's own border weight and radius, so the two
+   surfaces still read as one family without being the same box. */
+.skills-add { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+#skills-custom {
+  flex: 1; min-width: 0; font: inherit; font-size: var(--text-label); color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-control);
+  padding: var(--space-2) var(--space-3);
+  transition: border-color var(--dur) var(--ease-out);
+}
+#skills-custom:hover { border-color: var(--line-strong); }
+#skills-custom:focus-visible { outline: none; border-color: var(--ink); }
+#skills-custom::placeholder { color: var(--ink-soft); }
+/* The button only exists once there's something to submit — no dead "Add" to
+   stare at while the field is empty. */
+#skills-add-btn { flex: none; border: 1px solid var(--line); border-radius: var(--r-control); }
+
 /* Apply sheet */
-.sheet { position: fixed; inset: 0; z-index: var(--z-sheet); background: rgba(8,9,12,.55); display: grid; place-items: center; padding: var(--space-5); }
+/* Flex + child margin:auto centers a short card and, unlike grid's place-items,
+   still scrolls a tall one from the top instead of clipping it above the
+   viewport — the container scrolls, not any one panel inside it. */
+.sheet {
+  position: fixed; inset: 0; z-index: var(--z-sheet); background: rgba(8,9,12,.55);
+  display: flex; align-items: center; justify-content: center; overflow-y: auto;
+  padding: var(--space-5);
+}
 .sheet__card {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-sheet);
   box-shadow: var(--shadow); padding: var(--space-5); max-width: 520px; width: 100%;
+  margin: auto;
 }
 .sheet__card { position: relative; }
 .sheet__card h3 { margin: 0 0 var(--space-1); font-size: var(--text-subhead); }
 .sheet__sub { margin: 0 0 var(--space-5); font-size: var(--text-label); color: var(--ink-soft); text-wrap: pretty; }
 .sheet__close {
   position: absolute; top: var(--space-3); right: var(--space-3); width: 28px; height: 28px; display: grid; place-items: center;
-  border-radius: 7px; padding: 0; border: 0; background: transparent; color: var(--ink-soft);
+  border-radius: var(--r-chip); padding: 0; border: 0; background: transparent; color: var(--ink-soft);
   cursor: pointer; font-size: var(--text-label);
   transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
 }
 .sheet__close:hover { background: var(--fill-hover); color: var(--ink); }
-.sheet__section { margin: var(--space-1) 0 0; font-size: var(--text-label); color: var(--ink); }
 
-/* Apply scope: what to port, and where */
-.aspects { display: flex; flex-direction: column; gap: var(--space-0); margin: var(--space-3) 0 var(--space-1); }
-.aspect {
-  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3);
-  border-radius: 9px; cursor: pointer; font-size: var(--text-label); color: var(--ink);
-  transition: background-color var(--dur) var(--ease-out);
-}
-.aspect:hover { background: var(--fill-hover); }
-.aspect:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.aspect input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; cursor: pointer; font: inherit; }
-.aspect__label { font-weight: var(--weight-ui); }
-.aspect__note { margin-left: auto; font-size: var(--text-label); color: var(--ink-soft); }
-.aspect--full .aspect__label { font-weight: var(--weight-subhead); }
-.aspect--child { padding-left: 36px; }
-.aspect--child .aspect__label { font-weight: var(--weight-body); }
+/* Apply scope: what to port, and where. The aspect rows live in the shared
+   .group/.group__row grammar (see below); .group__row--full and
+   .group__row--child are the only apply-scope-specific hooks left. */
+.group__row--full .group__label { font-weight: var(--weight-subhead); }
+.group__row--child .group__text { margin-left: var(--space-5); }
 
 #target-row { margin-top: var(--space-4); }
 #target-row input {
   width: 100%; box-sizing: border-box; margin-top: var(--space-2); font: inherit; font-size: var(--text-label);
   color: var(--ink); background: var(--fill-hover); border: 0;
-  border-radius: 9px; padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-control); padding: var(--space-2) var(--space-3);
   transition: background-color var(--dur) var(--ease-out);
 }
 #target-row input:hover { background: var(--fill-active); }
@@ -467,66 +555,79 @@ button.primary:active, button.ghost:active { transform: translateY(1px); }
 .plan-note { border-top: 1px solid var(--line); padding-top: 12px; }
 #apply-stage[disabled] { opacity: .45; cursor: not-allowed; }
 
-/* Directions stepper */
-.directions-row {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  padding: var(--space-3); margin-bottom: var(--space-4);
-  background: var(--fill-hover); border: 0; border-radius: 10px;
-}
-.directions-row__label { font-size: var(--text-label); font-weight: var(--weight-ui); color: var(--ink); }
-.directions-row__label small { display: block; font-weight: var(--weight-body); font-size: var(--text-caption); color: var(--ink-soft); margin-top: 1px; }
-/* Subagent toggle. Same control vocabulary as the skill rows. */
-.subagents-row {
-  display: flex; align-items: flex-start; gap: var(--space-3);
-  padding: var(--space-3); margin-top: var(--space-4);
-  border-radius: 10px; cursor: pointer;
+/* Track and knob. The knob is positioned rather than flex-aligned so it can
+   slide between the two ends instead of jumping. Lives inside a .group__row
+   now, so its focus ring is handled by the shared .group__row:has() rule. */
+.switch {
+  flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px;
+  background: var(--fill-active);
   transition: background-color var(--dur) var(--ease-out);
 }
-.subagents-row:hover { background: var(--fill-hover); }
-.subagents-row:has(input:checked) { background: var(--fill-active); }
-.subagents-row:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.subagents-row input {
-  flex: 0 0 auto; width: 15px; height: 15px; margin: var(--space-0) 0 0;
-  accent-color: var(--accent); cursor: pointer; font: inherit;
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  border-radius: 50%; background: var(--panel); box-shadow: 0 1px 3px rgba(16, 18, 25, .28);
+  transition: transform var(--dur) var(--ease-out);
 }
-.subagents-row__text { display: flex; flex-direction: column; gap: var(--space-0); min-width: 0; }
-.subagents-row__label { font-size: var(--text-label); font-weight: var(--weight-ui); }
-.subagents-row small { font-size: var(--text-caption); color: var(--ink-soft); text-wrap: pretty; }
+.group__row:has(input:checked) .switch { background: var(--ink); }
+.group__row:has(input:checked) .switch::after { transform: translateX(18px); }
 
-.stepper { display: inline-flex; align-items: center; gap: var(--space-2); }
-.stepper__btn {
-  width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 8px;
-  border: 0; background: transparent; color: var(--ink); cursor: pointer;
-  font: inherit; transition: background-color var(--dur) var(--ease-out);
+/* Reads as a plain number input — value left-aligned like typed text — with a
+   small recessed up/down control inset at the field's right edge, rather than
+   a second bordered compartment bolted on. One border owns the whole field. */
+.stepper {
+  display: inline-flex; align-items: stretch; height: var(--ctrl-h); width: 84px;
+  border: 1px solid var(--line); border-radius: var(--r-control); background: var(--panel);
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
 }
-.stepper__btn:hover:not(:disabled) { background: var(--fill-hover); }
-.stepper__btn:active:not(:disabled) { background: var(--fill-active); }
-.stepper__btn:disabled { opacity: .4; cursor: not-allowed; }
+.stepper:focus-within { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+/* A real input, not a label — typing a number is the point. Reset to look
+   like plain text so the field itself carries the boxed appearance instead. */
 .stepper__value {
-  min-width: 28px; text-align: center; font-size: var(--text-body); font-weight: var(--weight-ui);
-  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  flex: 1; min-width: 0; padding: 0 0 0 var(--space-3);
+  border: 0; outline: 0; background: transparent; color: var(--ink);
+  font-family: var(--font-ui); font-size: var(--text-body); font-weight: var(--weight-ui);
+  font-variant-numeric: tabular-nums;
 }
+/* The arrow pair sits in its own tinted compartment so it reads as a control
+   inset into the field, not a second field beside it. Margin (not the field's
+   own border-radius) keeps the fill clear of the border on all sides. As thin
+   as the icon can go and still land a click. */
+.stepper__arrows {
+  display: flex; flex-direction: column; flex: none; width: 15px;
+  margin: 3px 3px 3px 0; border-radius: calc(var(--r-control) - 4px);
+  background: var(--fill-hover); overflow: hidden;
+}
+.stepper__btn {
+  flex: 1; min-height: 0; display: grid; place-items: center; padding: 0;
+  border: 0; background: transparent; color: var(--ink-soft); cursor: pointer;
+  font: inherit; transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+/* Painted, not bordered, so it costs no layout space — a border on one button
+   alone made the flex split round unevenly (a 1px-taller button on one side). */
+.stepper__btn + .stepper__btn { background-image: linear-gradient(var(--line), var(--line)); background-repeat: no-repeat; background-position: top; background-size: 100% 1px; }
+.stepper__btn .ic { width: 8px; height: 8px; }
+#directions-plus .ic { transform: rotate(180deg); }
+.stepper__btn:hover:not(:disabled) { background-color: var(--fill-active); color: var(--ink); }
+.stepper__btn:active:not(:disabled) { background-color: var(--line); }
+.stepper__btn:disabled { opacity: .35; cursor: not-allowed; }
 
 /* Author attribution — plain secondary text, no pill */
 .skill-badge { display: flex; flex-direction: column; gap: var(--space-0); }
 .skill-badge__author { font-size: var(--text-caption); font-weight: var(--weight-body); color: var(--ink-soft); }
-.skill-opt__author { font-size: var(--text-label); font-weight: var(--weight-body); color: var(--ink-soft); }
 
-/* Toast — shares the bottom-center lane with the compare bar, so it stacks above it. */
 .toast {
-  position: fixed; bottom: var(--toast-bottom, var(--space-5)); left: 50%; z-index: var(--z-toast);
+  position: fixed; bottom: var(--space-5); left: 50%; z-index: var(--z-toast);
   transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
   background: var(--ink); color: #fff; font-size: var(--text-label); padding: var(--space-2) var(--space-4); border-radius: 999px;
   box-shadow: var(--shadow);
-  transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), bottom var(--dur) var(--ease-out);
+  transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
 }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
-body:has(#compare-bar:not([hidden])) { --toast-bottom: 88px; }
 
 .sheet__lead { margin: 0 0 var(--space-2); font-size: var(--text-label); }
 .sheet__prompt {
   display: flex; align-items: center; gap: var(--space-3); background: var(--panel-2);
-  border: 1px solid var(--line); border-radius: 10px; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid var(--line); border-radius: var(--r-control); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
 }
 .sheet__prompt code { flex: 1; font-family: var(--font-mono); font-size: var(--text-label); color: var(--ink); word-break: break-word; }
 .sheet__note { font-size: var(--text-label); color: var(--ink-soft); margin: var(--space-3) 0 0; text-wrap: pretty; }
@@ -545,16 +646,14 @@ body:has(#compare-bar:not([hidden])) { --toast-bottom: 88px; }
 .insp__head span { font-size: var(--text-caption); color: var(--ink-soft); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .insp__body { flex: 1; overflow: auto; padding: var(--space-2) var(--space-4) var(--space-4); }
 .insp__hint { font-size: var(--text-label); color: var(--ink-soft); margin: var(--space-3) 0 var(--space-2); text-wrap: pretty; }
-.insp__row {
-  display: grid; grid-template-columns: 104px 1fr; gap: var(--space-3); align-items: center;
-  padding: var(--space-2) 0; font-size: var(--text-label); border-bottom: 1px solid var(--line);
-}
-.insp__row > span { color: var(--ink-soft); }
-.insp__row input[type="color"] {
+/* The inspector is 320px wide, so the group's usual space-4 padding leaves too
+   little room for the color swatch — shrink the inset via the --group-pad
+   token rather than the global one, so every other .group stays at full width. */
+.group--tight { --group-pad: var(--space-3); }
+.inspector input[type="color"] {
   width: 34px; height: 26px; padding: 0; border: 1px solid var(--line-strong);
-  border-radius: 7px; background: none; cursor: pointer;
+  border-radius: var(--r-chip); background: none; cursor: pointer;
 }
-.insp__color { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .insp__hex { font-size: var(--text-caption); color: var(--ink-soft); font-family: var(--font-mono); }
 .insp__body > button.ghost { margin-top: var(--space-4); width: 100%; }
 .insp__foot { border-top: 1px solid var(--line); padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
@@ -571,8 +670,12 @@ body:has(#compare-bar:not([hidden])) { --toast-bottom: 88px; }
 /* Touch targets reach 44px where fingers are the input method. */
 @media (pointer: coarse) {
   .cell__actions button, .cell__actions a,
-  .modal__actions .ghost, .sheet__close, .stepper__btn { min-width: 44px; min-height: 44px; }
-  .aspect, .skill-opt { min-height: 44px; }
+  .modal__actions .ghost, .sheet__close { min-width: 44px; min-height: 44px; }
+  .group__row { min-height: 44px; }
+  /* The stepper is a fixed --ctrl-h tall, so 44px per button isn't available
+     without doubling the field's height. Widen instead of heightening. */
+  .stepper { width: 108px; }
+  .stepper__arrows { width: 34px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
