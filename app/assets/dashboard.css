@@ -144,9 +144,13 @@ h1, h2, h3, h4 {
   flex-wrap: wrap;
 }
 .topbar__left { display: flex; align-items: center; gap: var(--space-3); }
+/* The mark ships as its own square with a solid background — a border reads
+   it as a discrete tile against the topbar's translucent panel instead of
+   letting a white-on-white icon disappear into it. */
 .logo {
-  display: grid; place-items: center; width: 38px; height: 38px;
-  background: var(--accent); color: #fff; border-radius: var(--r-control); font-size: var(--text-head);
+  display: block; flex: none; width: 38px; height: 38px;
+  border: 1px solid var(--line); border-radius: var(--r-control);
+  object-fit: cover;
 }
 /* Chrome identity, not content. The run title below owns --text-head; the app
    name deliberately sits a step under it so the subject of the page leads. */
@@ -154,7 +158,9 @@ h1, h2, h3, h4 {
   margin: 0; font-size: var(--text-subhead); font-weight: var(--weight-subhead);
   line-height: var(--lh-tight); letter-spacing: -.01em;
 }
-.tagline { margin: var(--space-0) 0 0; font-size: var(--text-label); color: var(--ink-soft); }
+/* Always says what to do next, so nothing has to be taught up front. It sits
+   where the tagline used to, because that line was only ever true once. */
+.status { margin: var(--space-0) 0 0; font-size: var(--text-label); color: var(--ink-soft); }
 .topbar__right { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 
 /* Every control that sits in a bar is exactly --ctrl-h tall, so no bar zig-zags.
@@ -352,8 +358,10 @@ h1, h2, h3, h4 {
 .skill-badge { font-size: var(--text-label); font-weight: var(--weight-subhead); }
 .skill-badge small { display: block; font-weight: var(--weight-body); color: var(--ink-soft); font-size: var(--text-caption); }
 .cell__actions { display: flex; gap: var(--space-1); }
+/* Same footprint as the Settings gear (--ctrl-h) — one size for every icon-only
+   button in the chrome, not just the ones that share a bar. */
 .cell__actions button, .cell__actions a {
-  width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-chip);
+  width: var(--ctrl-h); height: var(--ctrl-h); display: grid; place-items: center; border-radius: var(--r-chip);
   padding: 0; border: 0; background: transparent; color: var(--ink-soft);
   cursor: pointer; text-decoration: none; font-size: var(--text-body);
   transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
@@ -361,13 +369,35 @@ h1, h2, h3, h4 {
 .cell__actions button:hover, .cell__actions a:hover { background: var(--fill-hover); color: var(--ink); }
 
 .cell__frame { position: relative; height: var(--frame-h); overflow: hidden; background: var(--panel-2); cursor: pointer; }
-.cell__frame iframe { border: 0; display: block; background: #fff; }
+/* The thumbnail is a door, not a surface: without this the iframe swallows every
+   click and the tile can't be opened. Interaction happens at full size in the modal. */
+.cell__frame iframe { border: 0; display: block; background: #fff; pointer-events: none; }
 .cell__frame::after {
   content: "Click to open"; position: absolute; inset: auto 0 0 0; text-align: center;
   font-size: var(--text-caption); padding: var(--space-1); color: #fff; background: rgba(0,0,0,.45);
   opacity: 0; transition: opacity var(--dur) var(--ease-out);
 }
 .cell__frame:hover::after { opacity: 1; }
+
+/* Waiting for its subagent. The tile keeps its real size and label so the grid
+   never reflows as designs land — only the frame changes. */
+.cell--pending .cell__frame { cursor: default; }
+.cell--pending .cell__frame::after { content: none; }
+.cell--pending .skill-badge { color: var(--ink-soft); }
+.cell__skeleton { position: absolute; inset: 0; background: var(--panel-2); overflow: hidden; }
+.cell__skeleton::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, var(--fill-hover), transparent);
+  transform: translateX(-100%); animation: dl-shimmer 1.6s var(--ease-out) infinite;
+}
+@keyframes dl-shimmer { to { transform: translateX(100%); } }
+
+/* The picked design. The status line names it; this is where you see it. */
+.cell.is-picked { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cell__skeleton::after { animation: none; opacity: .6; transform: none; }
+}
 
 button.primary, button.ghost, .ghost {
   font: inherit; font-size: var(--text-label); cursor: pointer; border-radius: var(--r-control); padding: var(--space-2) var(--space-4);
@@ -536,25 +566,6 @@ label.group__row:hover { background: var(--fill-hover); }
 }
 .sheet__close:hover { background: var(--fill-hover); color: var(--ink); }
 
-/* Apply scope: what to port, and where. The aspect rows live in the shared
-   .group/.group__row grammar (see below); .group__row--full and
-   .group__row--child are the only apply-scope-specific hooks left. */
-.group__row--full .group__label { font-weight: var(--weight-subhead); }
-.group__row--child .group__text { margin-left: var(--space-5); }
-
-#target-row { margin-top: var(--space-4); }
-#target-row input {
-  width: 100%; box-sizing: border-box; margin-top: var(--space-2); font: inherit; font-size: var(--text-label);
-  color: var(--ink); background: var(--fill-hover); border: 0;
-  border-radius: var(--r-control); padding: var(--space-2) var(--space-3);
-  transition: background-color var(--dur) var(--ease-out);
-}
-#target-row input:hover { background: var(--fill-active); }
-#target-row input::placeholder { color: var(--ink-soft); }
-#target-row .sheet__note { margin-top: var(--space-2); }
-.plan-note { border-top: 1px solid var(--line); padding-top: 12px; }
-#apply-stage[disabled] { opacity: .45; cursor: not-allowed; }
-
 /* Track and knob. The knob is positioned rather than flex-aligned so it can
    slide between the two ends instead of jumping. Lives inside a .group__row
    now, so its focus ring is handled by the shared .group__row:has() rule. */
@@ -624,13 +635,6 @@ label.group__row:hover { background: var(--fill-hover); }
 }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
-.sheet__lead { margin: 0 0 var(--space-2); font-size: var(--text-label); }
-.sheet__prompt {
-  display: flex; align-items: center; gap: var(--space-3); background: var(--panel-2);
-  border: 1px solid var(--line); border-radius: var(--r-control); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-}
-.sheet__prompt code { flex: 1; font-family: var(--font-mono); font-size: var(--text-label); color: var(--ink); word-break: break-word; }
-.sheet__note { font-size: var(--text-label); color: var(--ink-soft); margin: var(--space-3) 0 0; text-wrap: pretty; }
 .sheet__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-5); }
 
 /* Inspector */

@@ -5,10 +5,10 @@
 
 <header class="topbar">
   <div class="topbar__left">
-    <span class="logo">◆</span>
+    <img class="logo" src="assets/logos/icon128.png" alt="" width="38" height="38" />
     <div>
       <h1>Design Lab</h1>
-      <p class="tagline">Compare AI-generated variations, side by side.</p>
+      <p class="status" id="status">Loading…</p>
     </div>
   </div>
   <div class="topbar__right">
@@ -36,7 +36,7 @@
       <button data-w="0" class="is-active">Desktop</button>
     </div>
     <div class="modal__actions">
-      <button id="apply-btn" class="primary" title="Apply this design to your project">Apply to Project</button>
+      <button id="apply-btn" class="primary" title="Pick this design, then tell Claude what to do with it">Use this design</button>
       <button id="edit-toggle" class="ghost" title="Edit colors" aria-label="Edit colors"></button>
       <a id="modal-open" href="#" target="_blank" rel="noopener" class="ghost" title="Open in new tab" aria-label="Open in new tab"></a>
       <button id="modal-close" class="ghost" title="Close" aria-label="Close"></button>
@@ -51,7 +51,11 @@
 <div class="sheet" id="skills-sheet" hidden>
   <div class="sheet__card">
     <button class="sheet__close" id="skills-close" aria-label="Close"></button>
-    <h3>Settings</h3>
+    <h3 id="skills-sheet-title">Settings</h3>
+    <p class="sheet__sub" id="skills-sheet-intro" hidden>
+      Pick the skills and how many directions Design Lab builds by default. This is saved
+      to your device, so every project starts from the same choice — change it here anytime.
+    </p>
 
     <h4 class="group-title">Generation</h4>
     <div class="group">
@@ -88,43 +92,42 @@
 
     <div class="sheet__actions">
       <span class="skills-count" id="skills-count"></span>
+      <button class="primary" id="onboarding-done" hidden>Get started</button>
     </div>
   </div>
 </div>
 
-<div class="sheet" id="apply-scope-sheet" hidden>
+<div class="sheet" id="picked-sheet" hidden>
   <div class="sheet__card">
-    <button class="sheet__close" id="apply-scope-close" aria-label="Close"></button>
-    <h3>Apply to project</h3>
-    <p class="sheet__sub" id="apply-scope-sub"></p>
+    <button class="sheet__close" id="picked-close" aria-label="Close"></button>
+    <h3>Picked</h3>
+    <p class="sheet__sub" id="picked-sub"></p>
 
-    <h4 class="group-title">What should Claude apply?</h4>
-    <div class="group" id="aspects-list"></div>
-
-    <div id="target-row">
-      <h4 class="group-title">Where should Claude apply this?</h4>
-      <input id="apply-target" type="text" placeholder="e.g. the pricing page" autocomplete="off" />
-      <p class="sheet__note">Leave blank to apply across the whole project.</p>
+    <h4 class="group-title">Now tell Claude what to do, in your own words</h4>
+    <div class="group">
+      <div class="group__row">
+        <span class="group__text">
+          <span class="group__label">"Apply this to the project"</span>
+          <span class="group__desc">Ports the design onto your real pages, matching your existing setup.</span>
+        </span>
+      </div>
+      <div class="group__row">
+        <span class="group__text">
+          <span class="group__label">"Apply this to the pricing page"</span>
+          <span class="group__desc">Scopes it to just one part of your project.</span>
+        </span>
+      </div>
+      <div class="group__row">
+        <span class="group__text">
+          <span class="group__label">"Make it denser" / "try it dark"</span>
+          <span class="group__desc">Refines the design itself, before you apply anything.</span>
+        </span>
+      </div>
     </div>
-
-    <p class="sheet__note plan-note" id="plan-note">
-      Claude will show you which files it plans to change before touching anything.
-    </p>
 
     <div class="sheet__actions">
-      <button id="apply-stage" class="primary">Stage for Claude</button>
+      <button class="primary" id="picked-done">Got it</button>
     </div>
-  </div>
-</div>
-
-<div class="sheet" id="apply-sheet" hidden>
-  <div class="sheet__card">
-    <h3>Staged for your project</h3>
-    <p class="sheet__sub" id="apply-sub"></p>
-    <p class="sheet__lead">Now tell Claude Code:</p>
-    <div class="sheet__prompt"><code id="apply-prompt"></code><button id="apply-copy" class="ghost">Copy</button></div>
-    <p class="sheet__note">Your source files haven't been touched yet — Claude makes the changes when you send that.</p>
-    <div class="sheet__actions"><button id="apply-done" class="primary">Done</button></div>
   </div>
 </div>
 

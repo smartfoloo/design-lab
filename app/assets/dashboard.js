@@ -19,8 +19,8 @@ const state = {
   directions: 3,           // configured for the next run
   maxDirections: 6,
   subagents: true,         // one subagent per skill on the next run
-  project: { empty: false, styling: null, themeFile: null },
-  aspects: [],             // what Apply can port, server-owned
+  selection: null,         // the design the user picked, for Claude to act on
+  onboarding: false,       // this machine has never had defaults saved
 };
 
 /* A run renders with the skills it was built with, not whatever is configured now. */
@@ -44,17 +44,23 @@ init();
 async function init() {
   paintStaticIcons();
   wireChrome();
-  await Promise.all([loadConfig(), loadProject()]);
+  await Promise.all([loadConfig(), loadSelection()]);
+  if (state.onboarding) openOnboarding();
   try {
     const res = await fetch("designs/manifest.json", { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
     state.manifest = await res.json();
   } catch (e) {
     $("#empty").textContent = "Could not load designs. Start the dashboard with: npx design-lab";
+    $("#status").textContent = "The Design Lab server isn't running. Start it with: npx design-lab";
     return;
   }
   const runs = state.manifest.runs || [];
-  if (!runs.length) { $("#empty").textContent = "No runs yet. Ask Claude Code for a design to generate one."; return; }
+  if (!runs.length) {
+    $("#empty").textContent = "No runs yet. Ask Claude Code for a design to generate one.";
+    paintStatus();
+    return;
+  }
 
   const last = localStorage.getItem("dl:run");
   state.run = runs.find((r) => r.slug === last) || runs[0];
@@ -63,16 +69,21 @@ async function init() {
 }
 
 /* ---------- static icons ---------- */
+/* One size for every icon, everywhere — the icon() default. Where a control is
+   too small to take a 22px glyph at face value (the stepper's arrow
+   compartment), CSS scales the rendered size down; the source size stays
+   consistent so the glyphs are never stretched or squashed relative to their
+   own viewBox. */
 function paintStaticIcons() {
-  $("#skills-btn").innerHTML = icon("settings", 18);
-  $(".run-picker__chev").innerHTML = icon("chevron", 14);
+  $("#skills-btn").innerHTML = icon("settings");
+  $(".run-picker__chev").innerHTML = icon("chevron");
   $("#edit-toggle").innerHTML = icon("edit");
   $("#modal-open").innerHTML = icon("open");
   $("#modal-close").innerHTML = icon("close");
   $("#skills-close").innerHTML = icon("close");
-  $("#apply-scope-close").innerHTML = icon("close");
-  $("#directions-plus").innerHTML = icon("chevron", 14);   // rotated up in CSS
-  $("#directions-minus").innerHTML = icon("chevron", 14);
+  $("#picked-close").innerHTML = icon("close");
+  $("#directions-plus").innerHTML = icon("chevron");   // rotated up in CSS
+  $("#directions-minus").innerHTML = icon("chevron");
 }
 
 /* ---------- skills configuration ---------- */
@@ -87,18 +98,40 @@ async function loadConfig() {
     state.directions = cfg.directions || 3;
     state.maxDirections = cfg.maxDirections || 6;
     state.subagents = cfg.subagents !== false;
+    state.onboarding = !!cfg.onboarding;
   } catch { /* offline preview: keep defaults */ }
 }
 
-/* Shape of the host project: decides whether Apply restyles or scaffolds. */
-async function loadProject() {
+/* The design the user last picked, so a pick survives a reload. */
+async function loadSelection() {
   try {
-    const res = await fetch("/api/project", { cache: "no-store" });
+    const res = await fetch("/api/selection", { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
-    const info = await res.json();
-    state.project = { empty: !!info.empty, styling: info.styling, themeFile: info.themeFile };
-    state.aspects = info.aspects || [];
+    state.selection = (await res.json()).selection || null;
   } catch { /* offline preview: keep defaults */ }
+}
+
+/* ---------- the status line ---------- */
+/* One line that always answers "what do I do now". Every state has an answer, so
+   there is nothing to teach and nothing to dismiss. */
+function paintStatus() {
+  const node = $("#status");
+  if (!node) return;
+  const runs = state.manifest?.runs || [];
+
+  if (!runs.length) {
+    node.textContent = 'Ask Claude Code for a design, try "landing page for a running-shoe brand"';
+    return;
+  }
+  const { done, total } = buildCounts();
+  if (total && done < total) {
+    node.textContent = `Building ${done} of ${total}...`;
+    return;
+  }
+  const s = state.selection;
+  node.textContent = s
+    ? `${s.direction.name}, ${s.skill.label} is picked. Now tell Claude "apply this" or "make it denser"`
+    : "Click a design, then Use this design";
 }
 
 /* ---------- toast ---------- */
@@ -124,7 +157,50 @@ function openSkillsSheet() {
   paintDirectionsControl();
   $("#skills-sheet").hidden = false;
 }
-function closeSkillsSheet() { $("#skills-sheet").hidden = true; }
+/* Only the explicit close button and finishing onboarding may hide this sheet.
+   While onboarding, that button is itself hidden, so there's nothing left to
+   click that closes it early — the machine has to leave with a saved default. */
+function closeSkillsSheet() { if (!state.onboarding) $("#skills-sheet").hidden = true; }
+
+/* Same sheet, first-run framing: the picker is exactly what Settings shows,
+   because there's nothing to teach that isn't already on screen — just no way
+   out except saving a choice. */
+function openOnboarding() {
+  $("#skills-sheet-title").textContent = "Welcome to Design Lab";
+  $("#skills-sheet-intro").hidden = false;
+  $("#skills-close").hidden = true;
+  $("#onboarding-done").hidden = false;
+  openSkillsSheet();
+}
+function exitOnboarding() {
+  state.onboarding = false;
+  $("#skills-sheet-title").textContent = "Settings";
+  $("#skills-sheet-intro").hidden = true;
+  $("#skills-close").hidden = false;
+  $("#onboarding-done").hidden = true;
+}
+
+async function finishOnboarding() {
+  const btn = $("#onboarding-done");
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    const res = await fetch("/api/onboard", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ skills: draft, directions: directionsDraft, subagents: state.subagents }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "failed");
+    state.skills = data.skills; state.directions = data.directions; state.subagents = data.subagents;
+    exitOnboarding();
+    $("#skills-sheet").hidden = true;
+    toast("Saved as your default for every project");
+  } catch (e) {
+    toast("Could not save: " + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
 
 function renderSkillsSheet() {
   const list = $("#skills-list");
@@ -398,14 +474,14 @@ function wireChrome() {
   initSeg($("#device-toggle"));
   $("#modal-close").onclick = closeModal;
   $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
-  $("#apply-btn").onclick = openApplyScope;
-  $("#apply-stage").onclick = applyToProject;
-  $("#apply-scope-close").onclick = () => { $("#apply-scope-sheet").hidden = true; };
-  $("#apply-scope-sheet").addEventListener("click", (e) => { if (e.target.id === "apply-scope-sheet") $("#apply-scope-sheet").hidden = true; });
-  $("#apply-done").onclick = () => { $("#apply-sheet").hidden = true; };
+  $("#apply-btn").onclick = selectDesign;
   $("#skills-btn").onclick = openSkillsSheet;
   $("#skills-close").onclick = closeSkillsSheet;
   $("#skills-sheet").addEventListener("click", (e) => { if (e.target.id === "skills-sheet") closeSkillsSheet(); });
+  $("#onboarding-done").onclick = finishOnboarding;
+  $("#picked-close").onclick = closePickedSheet;
+  $("#picked-done").onclick = closePickedSheet;
+  $("#picked-sheet").addEventListener("click", (e) => { if (e.target.id === "picked-sheet") closePickedSheet(); });
   $("#subagents-toggle").onchange = (e) => { state.subagents = e.target.checked; paintSubagents(); scheduleSaveSubagents(); };
   $("#directions-minus").onclick = () => {
     if (directionsDraft <= 1) return;
@@ -422,16 +498,10 @@ function wireChrome() {
   $("#directions-value").addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); e.target.blur(); }
   });
-  $("#apply-copy").onclick = async (e) => {
-    try { await navigator.clipboard.writeText($("#apply-prompt").textContent); e.target.textContent = "Copied"; }
-    catch { e.target.textContent = "Select & copy"; }
-    setTimeout(() => (e.target.textContent = "Copy"), 1600);
-  };
   window.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (!$("#skills-sheet").hidden) { $("#skills-sheet").hidden = true; return; }
-    if (!$("#apply-sheet").hidden) { $("#apply-sheet").hidden = true; return; }
-    if (!$("#apply-scope-sheet").hidden) { $("#apply-scope-sheet").hidden = true; return; }
+    if (!$("#picked-sheet").hidden) { closePickedSheet(); return; }
+    if (!$("#skills-sheet").hidden) { closeSkillsSheet(); return; }
     closeModal();
   });
   window.addEventListener("resize", debounce(() => { sizeAllFrames(); paintAllSegs(); }, 120));
@@ -441,7 +511,78 @@ function render() {
   renderMeta();
   const stage = $("#stage"); stage.innerHTML = "";
   renderGrid(stage);
+  markPicked();
   requestAnimationFrame(sizeAllFrames);
+  if (isBuilding(state.run)) { startPolling(); fillPending(); }
+  else stopPolling();
+  paintStatus();
+}
+
+/* ---------- live fill-in while a run builds ---------- */
+/* The workflow registers the run before spawning subagents, so the grid can show
+   its real shape immediately and swap each tile in as its file lands. */
+const isBuilding = (run) => run?.status === "generating";
+const shapeOf = (r) => `${r?.slug}:${(r?.directions || []).length}x${skillsOf(r).length}`;
+const buildCounts = () => ({
+  done: document.querySelectorAll(".cell").length - document.querySelectorAll(".cell--pending").length,
+  total: document.querySelectorAll(".cell").length,
+});
+
+let pollTimer = null;
+function startPolling() { if (!pollTimer) pollTimer = setInterval(poll, 2000); }
+function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
+
+async function poll() {
+  try {
+    const res = await fetch("designs/manifest.json", { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    state.manifest = await res.json();
+  } catch { return; }
+
+  const fresh = (state.manifest.runs || []).find((r) => r.slug === state.run?.slug);
+  if (!fresh) return;
+  /* Only a change of shape justifies a full re-render — anything else would reload
+     every iframe on the page every two seconds. */
+  const reshaped = shapeOf(fresh) !== shapeOf(state.run);
+  state.run = fresh;
+  if (reshaped) return render();
+
+  const pending = await fillPending();
+  paintStatus();
+  if (!isBuilding(fresh) && !pending) stopPolling();
+}
+
+/* Swap each skeleton for its live preview once the file exists. Returns how many
+   tiles are still waiting. */
+async function fillPending() {
+  await Promise.all([...document.querySelectorAll(".cell--pending")].map(async (cell) => {
+    try {
+      const res = await fetch(cell.dataset.path, { method: "HEAD", cache: "no-store" });
+      if (res.ok) fillCell(cell);
+    } catch { /* not there yet */ }
+  }));
+  const left = document.querySelectorAll(".cell--pending").length;
+  paintStatus();
+  return left;
+}
+
+function fillCell(cell) {
+  const frame = cell.querySelector(".cell__frame");
+  frame.innerHTML = "";
+  frame.append(previewFrame(cell.dataset.path, cell.dataset.title));
+  cell.classList.remove("cell--pending");
+  const open = cell.querySelector(".cell__open");
+  if (open) open.hidden = false;
+  requestAnimationFrame(sizeAllFrames);
+}
+
+/* ---------- the picked design ---------- */
+function markPicked() {
+  const s = state.selection;
+  const key = s && s.run.slug === state.run?.slug ? `${s.direction.id}/${s.skill.id}` : null;
+  document.querySelectorAll(".cell").forEach((c) => {
+    c.classList.toggle("is-picked", !!key && c.dataset.cell === key);
+  });
 }
 
 function renderMeta() {
@@ -612,24 +753,35 @@ function authorOf(skill) {
   return known ? (known.author ? `by ${known.author}` : null) : "from your Claude";
 }
 
+/* tabindex -1: these are thumbnails, not documents. Without it, Tab walks into
+   every preview and the user traverses nine whole landing pages. */
+function previewFrame(path, title) {
+  const preview = el("iframe", { src: path, loading: "lazy", title });
+  preview.setAttribute("tabindex", "-1");
+  return preview;
+}
+
 function makeCell(run, dir, skill) {
   const path = pathOf(run, dir, skill);
   const author = authorOf(skill);
+  const title = `${dir.name} — ${skill.label}`;
+  const pending = isBuilding(run);
 
   const openBtn = el("a", {
     className: "cell__open", href: path, target: "_blank", rel: "noopener",
-    title: "Open in new tab", "aria-label": "Open in new tab", innerHTML: icon("open", 16),
+    title: "Open in new tab", "aria-label": "Open in new tab", innerHTML: icon("open"),
+    hidden: pending,
   });
   openBtn.onclick = (e) => e.stopPropagation(); // don't also trigger the modal underneath
 
-  /* tabindex -1: these are thumbnails, not documents. Without it, Tab walks into
-     every preview and the user traverses nine whole landing pages. */
-  const preview = el("iframe", { src: path, loading: "lazy", title: `${dir.name} — ${skill.label}` });
-  preview.setAttribute("tabindex", "-1");
-  const frame = el("div", { className: "cell__frame" }, [preview]);
-  frame.onclick = () => openModal(run, dir, skill);
+  const frame = el("div", { className: "cell__frame" }, [
+    pending ? el("div", { className: "cell__skeleton" }) : previewFrame(path, title),
+  ]);
+  // Read the state at click time, not render time: a pending tile becomes clickable
+  // the moment its file lands, without being rebuilt.
+  frame.onclick = () => { if (!cell.classList.contains("cell--pending")) openModal(run, dir, skill); };
 
-  const cell = el("article", { className: "cell" }, [
+  const cell = el("article", { className: "cell" + (pending ? " cell--pending" : "") }, [
     el("div", { className: "cell__bar" }, [
       el("div", { className: "skill-badge" }, [
         el("span", { className: "skill-badge__name", textContent: skill.label }),
@@ -639,6 +791,9 @@ function makeCell(run, dir, skill) {
     ]),
     frame,
   ]);
+  cell.dataset.path = path;
+  cell.dataset.title = title;
+  cell.dataset.cell = `${dir.id}/${skill.id}`;
   return cell;
 }
 
@@ -691,111 +846,49 @@ function setDevice(w, btn) {
   stage.append(wrap);
 }
 
-/* ---------- apply to project ---------- */
+/* ---------- picking a design ---------- */
 let modalCtx = null;
 
-/* Aspects reaching into markup are the only ones that need a target, so the "where"
-   question stays hidden until one is picked. */
-const marksUpFrom = (list) => list.some((id) => (state.aspects.find((a) => a.id === id) || {}).markup);
-const pickedAspects = () => [...document.querySelectorAll("#aspects-list input[data-aspect]")]
-  .filter((i) => i.checked).map((i) => i.dataset.aspect);
-
-function renderAspects() {
-  const list = $("#aspects-list");
-  list.innerHTML = "";
-
-  const row = (id, label, note, cls) => {
-    const l = document.createElement("label");
-    l.className = "group__row" + (cls ? " " + cls : "");
-    const box = document.createElement("input");
-    box.type = "checkbox"; box.checked = true; box.className = "sr-only";
-    if (id) box.dataset.aspect = id; else box.id = "aspect-full";
-    const text = document.createElement("span");
-    text.className = "group__text";
-    const labelEl = document.createElement("span");
-    labelEl.className = "group__label"; labelEl.textContent = label;
-    text.append(labelEl);
-    if (note) {
-      const n = document.createElement("span");
-      n.className = "group__desc"; n.textContent = note;
-      text.append(n);
-    }
-    const control = document.createElement("div");
-    control.className = "group__control";
-    const check = document.createElement("span");
-    check.className = "check"; check.setAttribute("aria-hidden", "true");
-    control.append(box, check);
-    l.append(text, control);
-    list.append(l);
-    return box;
-  };
-
-  const full = row(null, "Full design", "", "group__row--full");
-  state.aspects.forEach((a) => row(a.id, a.label, a.note, "group__row--child"));
-
-  full.onchange = () => {
-    document.querySelectorAll("#aspects-list input[data-aspect]").forEach((i) => (i.checked = full.checked));
-    syncApplyForm();
-  };
-  list.querySelectorAll("input[data-aspect]").forEach((i) => (i.onchange = syncApplyForm));
-  syncApplyForm();
-}
-
-/* Full is a summary of the children, never an independent choice. */
-function syncApplyForm() {
-  const picked = pickedAspects();
-  const full = $("#aspect-full");
-  full.checked = picked.length === state.aspects.length;
-  full.indeterminate = picked.length > 0 && !full.checked;
-
-  const needsTarget = !state.project.empty && marksUpFrom(picked);
-  $("#target-row").hidden = !needsTarget;
-  $("#plan-note").hidden = !needsTarget;
-  $("#apply-stage").disabled = picked.length === 0;
-}
-
-function openApplyScope() {
+/* The dashboard's whole job. It knows which design the user is looking at; the
+   scope questions, the plan and the edits all belong to Claude, which asks for
+   what it needs and reads the file itself. */
+async function selectDesign() {
   if (!modalCtx) return;
-  $("#apply-scope-sub").textContent = `${modalCtx.dir.name} · ${modalCtx.skill.label}`;
-  $("#apply-target").value = "";
-  renderAspects();
-  if (state.project.empty) {
-    $("#apply-stage").textContent = "Scaffold this design";
-    $("#target-row").hidden = true;
-    $("#plan-note").hidden = true;
-  } else {
-    $("#apply-stage").textContent = "Stage for Claude";
-  }
-  $("#apply-scope-sheet").hidden = false;
-}
-
-async function applyToProject() {
-  if (!modalCtx) return;
-  const btn = $("#apply-stage");
+  const btn = $("#apply-btn");
   const label = btn.textContent;
-  btn.disabled = true; btn.textContent = "Staging…";
+  btn.disabled = true; btn.textContent = "Picking…";
   try {
-    const res = await fetch("/api/apply", {
+    const res = await fetch("/api/select", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         path: modalPath, run: modalCtx.run, direction: modalCtx.dir,
         skill: { id: modalCtx.skill.id, label: modalCtx.skill.label },
-        aspects: pickedAspects(),
-        target: $("#target-row").hidden ? null : $("#apply-target").value,
       }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "failed");
-    $("#apply-scope-sheet").hidden = true;
-    $("#apply-sub").textContent = `${modalCtx.dir.name} — ${modalCtx.skill.label}  ·  brief written to ${data.briefPath}`;
-    $("#apply-prompt").textContent = "Apply the design in .design-lab/APPLY.md to this project.";
-    $("#apply-sheet").hidden = false;
+    state.selection = data.selection;
+    closeModal();
+    markPicked();
+    paintStatus();
+    openPickedSheet(data.selection);
   } catch (e) {
-    toast("Couldn't stage this design. Is the Design Lab server still running?");
+    toast("Couldn't pick this design. Is the Design Lab server still running?");
   } finally {
     btn.disabled = false; btn.textContent = label;
   }
 }
+
+/* The moment the pick actually lands, not a toast that's gone before it's
+   read. Nothing in this sheet is a control — it exists to hand the user back
+   to the conversation with Claude, with a few real example phrasings instead
+   of "figure out what to say next" as homework. */
+function openPickedSheet(selection) {
+  $("#picked-sub").textContent =
+    `${selection.direction.name}, ${selection.skill.label} — saved. Nothing in your project has changed yet.`;
+  $("#picked-sheet").hidden = false;
+}
+function closePickedSheet() { $("#picked-sheet").hidden = true; }
 
 /* Bridge for the editor module. */
 window.DL = {

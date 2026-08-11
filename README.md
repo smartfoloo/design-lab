@@ -16,20 +16,23 @@ dashboard at `http://localhost:4321`. Running it again just reopens the dashboar
 
 ## How it works
 
-1. Ask Claude Code for a design, same as usual: "landing page for my running-shoe brand."
-2. Claude generates 9 versions into a `.design-lab/` folder instead of touching your project.
-3. You compare them in the dashboard. They're live pages, not screenshots, so hover states,
-   animations, and scrolling all work. You can resize the preview to check mobile and desktop.
-4. Recolor any version directly in the browser if you want, using the color editor.
-5. Pick one and click Apply to Project. It asks two things: what to take from the design
-   (everything by default, or just colors and typography, or any mix), and where to put it.
-   The "where" is a plain text box, so "the pricing page" is a valid answer. Leave it blank to
-   apply across the whole project. This writes a plan for Claude, it still doesn't touch your code.
-6. Tell Claude Code to apply that plan. This is the only step that changes your real project.
-   Claude matches your existing styling setup rather than dropping in raw code, and it lists the
-   files it intends to change before editing anything.
+1. **Ask Claude Code for a design**, same as usual: "landing page for my running-shoe brand."
+   Claude generates 9 versions into a `.design-lab/` folder instead of touching your project.
+2. **Watch them arrive.** The grid appears right away and each version fills in as it's built,
+   so you can start looking while the rest are still going.
+3. **Compare them.** They're live pages, not screenshots, so hover states, animations, and
+   scrolling all work. You can resize the preview to check mobile and desktop, and recolor any
+   version in the browser with the color editor.
+4. **Click the one you like, then Use this design.** A popup confirms the pick and reminds you
+   what to say next. Nothing to copy, nothing to paste.
+5. **Tell Claude what to do with it**, in your own words: "apply this to the pricing page",
+   "make it denser", "try it dark". Claude knows which design you mean.
 
-If the project has no UI yet, Apply builds the design instead of restyling, and skips both
+Applying is the only step that changes your real project. Claude asks what to take from the
+design and where to put it, matches your existing styling setup rather than dropping in raw code,
+and lists the files it intends to change before editing anything.
+
+If the project has no UI yet, Claude builds the design instead of restyling, and skips the
 questions.
 
 > [!NOTE]  
@@ -55,11 +58,20 @@ The same panel sets how many directions to invent (1 to 6) and whether to use su
 are on by default: one per skill, each building every direction for its own skill, so the skills
 never see each other's work.
 
+The first time you run Design Lab on a new machine, it opens straight to this picker instead of
+an empty dashboard — pick your skills and direction count once, and every project after that
+starts from the same choice. Change it per-project anytime from the Settings button.
+
 ## Where things live
 
 Everything sits in `.design-lab/` inside your project, separate from your actual code. Delete it
-or gitignore it whenever you want. The one other thing Design Lab touches is your project's
-`CLAUDE.md`, where it adds two lines so Claude Code follows this workflow. Remove that with:
+or gitignore it whenever you want. Design Lab also saves the choice you make on first run to
+`~/.design-lab/config.json`, outside any project — that's what lets a new project pick up your
+defaults automatically instead of asking again. The Settings button only ever updates the
+project you're currently in.
+
+The one other thing Design Lab touches inside your project is its `CLAUDE.md`, where it adds two
+lines so Claude Code follows this workflow. Remove that with:
 
 ```bash
 npx design-lab uninstall
@@ -86,8 +98,12 @@ npx design-lab uninstall    # remove the CLAUDE.md hook, keep your designs
 **How does claude know to start a new run?** Every request is a new run in its own folder. Recoloring edits in place and
 keeps the original as `index.base.html`.
 
-**Can I apply to just one page?** Yes, the "where" box takes plain English: "the pricing page".
-Blank means everywhere.
+**Can I apply to just one page?** Yes, just say so: "apply this to the pricing page". Claude
+works out which files that means. Say nothing and it asks.
+
+**Why did it ask me to pick skills before I'd even asked for a design?** That only happens once
+per machine. Your choice is saved to `~/.design-lab/config.json`, and every project after that
+inherits it automatically — you won't see it again unless you delete that file.
 
 ## Requirements
 

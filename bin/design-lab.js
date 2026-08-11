@@ -124,7 +124,7 @@ const setup = init(process.cwd());
 console.log(`\n  ${C.bold("Design Lab")} ${C.dim("v" + pkg.version)}  ${C.dim("·")}  ${C.cyan(setup.name)}`);
 if (setup.fresh) {
   console.log(`
-  ${C.green("✓")} Created ${C.cyan(".design-lab/")} ${C.dim("(generated, history, applied)")}
+  ${C.green("✓")} Created ${C.cyan(".design-lab/")} ${C.dim("(your designs live here)")}
   ${C.green("✓")} Wrote ${C.cyan(".design-lab/CLAUDE.md")} ${C.dim("— the design workflow")}`);
 } else {
   console.log(`  ${C.dim("✓ .design-lab/ already set up")}`);
@@ -134,6 +134,9 @@ if (setup.link.changed) {
 } else {
   console.log(`  ${C.dim("✓ CLAUDE.md already linked")}`);
 }
+if (setup.needsOnboarding && cmd !== "init") {
+  console.log(`  ${C.dim("First time on this machine — the dashboard will ask you to pick defaults.")}`);
+}
 
 if (cmd === "init") {
   console.log(`\n  Run ${C.bold("npx design-lab")} to open the dashboard.\n`);
@@ -141,7 +144,10 @@ if (cmd === "init") {
 }
 
 const port = Number(valueOf("--port", process.env.PORT || 4321));
-const server = createServer({ dataDir: setup.dataDir, projectName: setup.name, projectRoot: setup.root });
+const server = createServer({
+  dataDir: setup.dataDir, projectName: setup.name, projectRoot: setup.root,
+  needsOnboarding: setup.needsOnboarding,
+});
 
 server.on("error", (err) => {
   if (err.code === "EADDRINUSE") {

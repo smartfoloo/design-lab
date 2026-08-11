@@ -119,7 +119,7 @@ function footerEl() {
   const save = el("button", { className: "primary", textContent: ed.dirty ? "Save to file" : "Saved" });
   save.disabled = !ed.dirty;
   save.onclick = doSave;
-  const revert = el("button", { className: "ghost", textContent: "Revert" });
+  const revert = el("button", { className: "ghost", textContent: "Reset to original" });
   revert.disabled = !ed.edited;
   revert.onclick = doRevert;
   foot.append(el("div", { className: "insp__status", textContent: statusMsg }), el("div", { className: "insp__btns" }, [revert, save]));
@@ -168,8 +168,10 @@ async function doRevert() {
     await post("revert", { path: ed.path });
     ed.tokens = {};
     ed.src = await (await fetch(ed.path + "?t=" + Date.now())).text();
-    ed.edited = false; ed.dirty = false;
-    statusMsg = "Reverted to original";
+    /* The original snapshot survives a reset, so resetting again stays available.
+       Losing it would make the first reset the only one you ever get. */
+    ed.dirty = false;
+    statusMsg = "Reset to original";
     window.DL.remountStage();
     window.DL.refreshPreviews();
   } catch (e) { statusMsg = "Revert failed: " + e.message; renderFooter(); }
