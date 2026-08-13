@@ -4,7 +4,7 @@
 const { execFile } = require("child_process");
 const path = require("path");
 const fs = require("fs");
-const { init, findProjectRoot, unlinkClaudeMd } = require("../lib/scaffold");
+const { init, findProjectRoot, unlinkAll } = require("../lib/scaffold");
 const { createServer } = require("../lib/server");
 const skills = require("../lib/skills");
 const pkg = require("../package.json");
@@ -28,7 +28,7 @@ const cmd = argv.find((a) => !a.startsWith("-"));
 if (flag("-h", "--help")) {
   console.log(`
   ${C.bold("design-lab")} ${C.dim("v" + pkg.version)}
-  Compare AI-generated web designs inside any Claude Code project.
+  Compare AI-generated web designs inside any Claude Code or Codex project.
 
   ${C.bold("Usage")}
     npx design-lab              set up .design-lab if needed, then open the dashboard
@@ -38,7 +38,7 @@ if (flag("-h", "--help")) {
     npx design-lab skills a b --directions 4   set skills and direction count together
     npx design-lab directions   show how many distinct directions each run generates
     npx design-lab directions 4   set it (1-6)
-    npx design-lab uninstall    remove the CLAUDE.md hook (keeps your designs)
+    npx design-lab uninstall    remove the CLAUDE.md and AGENTS.md hooks (keeps your designs)
 
   ${C.bold("Options")}
     --port <n>    port to serve on (default 4321)
@@ -52,10 +52,12 @@ if (flag("-v", "--version")) { console.log(pkg.version); process.exit(0); }
 
 if (cmd === "uninstall") {
   const root = findProjectRoot(process.cwd());
-  const removed = unlinkClaudeMd(root);
-  console.log(removed
-    ? `\n  ${C.green("✓")} Removed the Design Lab block from ${C.cyan("CLAUDE.md")}.\n    Your ${C.cyan(".design-lab/")} directory and designs were left untouched.\n`
-    : `\n  ${C.dim("Nothing to remove — no Design Lab block found in CLAUDE.md.")}\n`);
+  const removed = unlinkAll(root);
+  const names = { claude: "CLAUDE.md", codex: "AGENTS.md" };
+  const touched = Object.keys(removed).filter((k) => removed[k]).map((k) => names[k]);
+  console.log(touched.length
+    ? `\n  ${C.green("✓")} Removed the Design Lab block from ${touched.map((n) => C.cyan(n)).join(" and ")}.\n    Your ${C.cyan(".design-lab/")} directory and designs were left untouched.\n`
+    : `\n  ${C.dim("Nothing to remove — no Design Lab block found in CLAUDE.md or AGENTS.md.")}\n`);
   process.exit(0);
 }
 
@@ -83,14 +85,14 @@ if (cmd === "skills") {
   });
   if (dirCount != null) console.log(`\n  ${C.bold("Directions")} ${C.dim("· distinct design concepts per request")}\n\n    ${C.green("●")} ${dirCount}`);
   if (picked.length || dirCount != null) {
-    console.log(`\n  ${C.green("✓")} Saved to ${C.cyan(".design-lab/config.json")} and updated ${C.cyan(".design-lab/CLAUDE.md")}`);
+    console.log(`\n  ${C.green("✓")} Saved to ${C.cyan(".design-lab/config.json")} and updated ${C.cyan(".design-lab/CLAUDE.md")} ${C.dim("+")} ${C.cyan("AGENTS.md")}`);
     console.log(`  ${C.dim("Applies to your next design request. Existing runs are unchanged.")}`);
   } else {
     console.log(`\n  ${C.dim("Change them:")} ${C.bold("npx design-lab skills impeccable hallmark none --directions 4")}`);
     console.log(`  ${C.dim("Or use the Skills button in the dashboard.")}`);
   }
   console.log(`\n  ${C.dim("Known:")} ${skills.PRESETS.map((p) => p.id).join(", ")}`);
-  console.log(`  ${C.dim("Any other skill installed in Claude Code also works — just name it.")}\n`);
+  console.log(`  ${C.dim("Any other skill installed in Claude Code or Codex also works — just name it.")}\n`);
   process.exit(0);
 }
 
@@ -107,7 +109,7 @@ if (cmd === "directions") {
     const saved = skills.writeDirections(setup.dataDir, n);
     console.log(`\n  ${C.bold("Directions")} ${C.dim("· distinct design concepts invented per request")}\n`);
     console.log(`    ${C.green("●")} ${saved}`);
-    console.log(`\n  ${C.green("✓")} Saved to ${C.cyan(".design-lab/config.json")} and updated ${C.cyan(".design-lab/CLAUDE.md")}`);
+    console.log(`\n  ${C.green("✓")} Saved to ${C.cyan(".design-lab/config.json")} and updated ${C.cyan(".design-lab/CLAUDE.md")} ${C.dim("+")} ${C.cyan("AGENTS.md")}`);
     console.log(`  ${C.dim("Applies to your next design request. Existing runs are unchanged.")}\n`);
   } else {
     const current = skills.readDirections(setup.dataDir);
@@ -125,14 +127,17 @@ console.log(`\n  ${C.bold("Design Lab")} ${C.dim("v" + pkg.version)}  ${C.dim("�
 if (setup.fresh) {
   console.log(`
   ${C.green("✓")} Created ${C.cyan(".design-lab/")} ${C.dim("(your designs live here)")}
-  ${C.green("✓")} Wrote ${C.cyan(".design-lab/CLAUDE.md")} ${C.dim("— the design workflow")}`);
+  ${C.green("✓")} Wrote ${C.cyan(".design-lab/CLAUDE.md")} ${C.dim("and")} ${C.cyan("AGENTS.md")} ${C.dim("— the design workflow, for either agent")}`);
 } else {
   console.log(`  ${C.dim("✓ .design-lab/ already set up")}`);
 }
-if (setup.link.changed) {
-  console.log(`  ${C.green("✓")} ${setup.link.created ? "Created" : "Updated"} ${C.cyan("CLAUDE.md")} ${C.dim("— imports the workflow so Claude Code follows it")}`);
-} else {
-  console.log(`  ${C.dim("✓ CLAUDE.md already linked")}`);
+const AGENT_NAME = { claude: "Claude Code", codex: "Codex" };
+const ROOT_FILE = { claude: "CLAUDE.md", codex: "AGENTS.md" };
+for (const key of Object.keys(setup.link)) {
+  const l = setup.link[key];
+  console.log(l.changed
+    ? `  ${C.green("✓")} ${l.created ? "Created" : "Updated"} ${C.cyan(ROOT_FILE[key])} ${C.dim(`— points ${AGENT_NAME[key]} at the workflow`)}`
+    : `  ${C.dim(`✓ ${ROOT_FILE[key]} already linked`)}`);
 }
 if (setup.needsOnboarding && cmd !== "init") {
   console.log(`  ${C.dim("First time on this machine — the dashboard will ask you to pick defaults.")}`);
@@ -169,7 +174,7 @@ server.listen(port, "127.0.0.1", () => {
   console.log(`\n  ${C.bold("→")} ${C.cyan(url)}\n`);
   console.log(hasRuns
     ? `  ${C.dim(`${hasRuns} run${hasRuns > 1 ? "s" : ""} ready to compare.`)}`
-    : `  ${C.dim("No designs yet. In Claude Code, just ask:")}\n     ${C.bold('"landing page for a running-shoe brand"')}\n  ${C.dim("Claude generates 9 variations into .design-lab/ — then reload the dashboard.")}`);
+    : `  ${C.dim("No designs yet. In Claude Code or Codex, just ask:")}\n     ${C.bold('"landing page for a running-shoe brand"')}\n  ${C.dim("It generates 9 variations into .design-lab/ — then reload the dashboard.")}`);
   console.log(`\n  ${C.dim("Ctrl+C to stop")}\n`);
 
   if (!flag("--no-open")) open(url);

@@ -57,7 +57,7 @@ async function init() {
   }
   const runs = state.manifest.runs || [];
   if (!runs.length) {
-    $("#empty").textContent = "No runs yet. Ask Claude Code for a design to generate one.";
+    $("#empty").textContent = "No runs yet. Ask Claude Code or Codex for a design to generate one.";
     paintStatus();
     return;
   }
@@ -120,7 +120,7 @@ function paintStatus() {
   const runs = state.manifest?.runs || [];
 
   if (!runs.length) {
-    node.textContent = 'Ask Claude Code for a design, try "landing page for a running-shoe brand"';
+    node.textContent = 'Ask Claude Code or Codex for a design, try "landing page for a running-shoe brand"';
     return;
   }
   const { done, total } = buildCounts();
@@ -130,7 +130,7 @@ function paintStatus() {
   }
   const s = state.selection;
   node.textContent = s
-    ? `${s.direction.name}, ${s.skill.label} is picked. Now tell Claude "apply this" or "make it denser"`
+    ? `${s.direction.name}, ${s.skill.label} is picked. Now say "apply this" or "make it denser"`
     : "Click a design, then Use this design";
 }
 
@@ -211,11 +211,11 @@ function renderSkillsSheet() {
   const known = new Set(state.presets.map((p) => p.id));
   const custom = draft.filter((d) => !known.has(d.id));
 
-  [...state.presets, ...custom.map((c) => ({ ...c, blurb: "Installed in your Claude Code setup." }))]
+  [...state.presets, ...custom.map((c) => ({ ...c, blurb: "Installed in your Claude Code or Codex setup." }))]
     .forEach((entry) => {
       const on = inDraft(entry.id);
       const isCustom = !known.has(entry.id);
-      const authorText = isCustom ? "from your Claude" : (entry.author ? `by ${entry.author}` : null);
+      const authorText = isCustom ? "from your setup" : (entry.author ? `by ${entry.author}` : null);
       const box = el("input", { type: "checkbox", checked: on, className: "sr-only" });
       const row = el("label", { className: "group__row" }, [
         el("span", { className: "group__text" }, [
@@ -254,7 +254,7 @@ function renderSkillsSheet() {
 function weightOf(entry, isCustom) {
   if (isCustom || entry.id === "none") return null;
   if (!entry.size) {
-    return el("span", { className: "group__meta is-danger", textContent: "Not installed in your Claude Code" });
+    return el("span", { className: "group__meta is-danger", textContent: "Not installed in Claude Code or Codex" });
   }
   const k = entry.size / 1000;
   const shown = k >= 10 ? `${Math.round(k)}k` : `${k.toFixed(1)}k`;
@@ -297,7 +297,7 @@ function paintSubagents() {
   $("#subagents-toggle").checked = on;
   $("#subagents-note").textContent = on
     ? `One subagent per skill, ${ns} in total. Each builds all ${nd} direction${nd === 1 ? "" : "s"} for its skill, so the skills never see each other's work.`
-    : `Claude builds all ${nd * ns} design${nd * ns === 1 ? "" : "s"} in one context. Cheaper, but later designs drift toward earlier ones.`;
+    : `The agent builds all ${nd * ns} design${nd * ns === 1 ? "" : "s"} in one context. Cheaper, but later designs drift toward earlier ones.`;
 }
 
 let saveSubagentsTimer = null;
@@ -750,7 +750,7 @@ function renderGrid(stage) {
 function authorOf(skill) {
   if (skill.id === "none") return null;
   const known = state.presets.find((p) => p.id === skill.id);
-  return known ? (known.author ? `by ${known.author}` : null) : "from your Claude";
+  return known ? (known.author ? `by ${known.author}` : null) : "from your setup";
 }
 
 /* tabindex -1: these are thumbnails, not documents. Without it, Tab walks into

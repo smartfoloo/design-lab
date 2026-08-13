@@ -1,7 +1,7 @@
 {
   "name": "design-lab",
   "version": "0.1.0",
-  "description": "Compare AI-generated web designs side by side inside any Claude Code project. 3 directions x 3 skills = 9 live variations.",
+  "description": "Compare AI-generated web designs side by side inside any Claude Code or Codex project. 3 directions x 3 skills = 9 live variations.",
   "bin": {
     "design-lab": "bin/design-lab.js"
   },
@@ -20,6 +20,7 @@
   },
   "keywords": [
     "claude-code",
+    "codex",
     "design",
     "ai",
     "web-design",

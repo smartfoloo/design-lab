@@ -2,8 +2,13 @@
 
 Compare your AI's designs based on what skills it uses.
 
-Ask Claude Code for a landing page and you normally get one attempt. Design Lab makes it build different designs based on different skills to find the best design.
+Ask Claude Code or Codex for a landing page and you normally get one attempt. Design Lab makes it
+build different designs based on different skills to find the best design.
 Pick a favorite, then apply only that one to your actual project.
+
+Works with either agent out of the box — Design Lab writes both `CLAUDE.md` and `AGENTS.md` and
+keeps them in sync, so whichever one you're driving a session with just follows the workflow.
+Nothing to configure.
 
 ## Install
 
@@ -11,13 +16,13 @@ Pick a favorite, then apply only that one to your actual project.
 npx design-lab
 ```
 
-Run this inside a project you're using with Claude Code. It sets up automatically and opens a
-dashboard at `http://localhost:4321`. Running it again just reopens the dashboard.
+Run this inside a project you're using with Claude Code or Codex. It sets up automatically and
+opens a dashboard at `http://localhost:4321`. Running it again just reopens the dashboard.
 
 ## How it works
 
-1. **Ask Claude Code for a design**, same as usual: "landing page for my running-shoe brand."
-   Claude generates 9 versions into a `.design-lab/` folder instead of touching your project.
+1. **Ask your agent for a design**, same as usual: "landing page for my running-shoe brand."
+   It generates 9 versions into a `.design-lab/` folder instead of touching your project.
 2. **Watch them arrive.** The grid appears right away and each version fills in as it's built,
    so you can start looking while the rest are still going.
 3. **Compare them.** They're live pages, not screenshots, so hover states, animations, and
@@ -25,14 +30,14 @@ dashboard at `http://localhost:4321`. Running it again just reopens the dashboar
    version in the browser with the color editor.
 4. **Click the one you like, then Use this design.** A popup confirms the pick and reminds you
    what to say next. Nothing to copy, nothing to paste.
-5. **Tell Claude what to do with it**, in your own words: "apply this to the pricing page",
-   "make it denser", "try it dark". Claude knows which design you mean.
+5. **Tell it what to do with it**, in your own words: "apply this to the pricing page",
+   "make it denser", "try it dark". It knows which design you mean.
 
-Applying is the only step that changes your real project. Claude asks what to take from the
+Applying is the only step that changes your real project. It asks what to take from the
 design and where to put it, matches your existing styling setup rather than dropping in raw code,
 and lists the files it intends to change before editing anything.
 
-If the project has no UI yet, Claude builds the design instead of restyling, and skips the
+If the project has no UI yet, it builds the design instead of restyling, and skips the
 questions.
 
 > [!NOTE]  
@@ -47,8 +52,8 @@ and `hallmark` skills. Change that with the Skills button in the dashboard, or f
 npx design-lab                                 # default skills (Impeccable, Taste, Hallmark)
 npx design-lab skills                          # show current
 npx design-lab skills impeccable hallmark      # just two
-npx design-lab skills impeccable none          # "none" = no skill, plain Claude, good as a baseline
-npx design-lab skills frontend-design my-skill # any skill installed in your Claude Code
+npx design-lab skills impeccable none          # "none" = no skill, plain agent, good as a baseline
+npx design-lab skills frontend-design my-skill # any skill installed in Claude Code or Codex
 ```
 
 Pick 1 to 6. The dashboard lays out a column per skill. Changing this affects your next design
@@ -70,8 +75,10 @@ or gitignore it whenever you want. Design Lab also saves the choice you make on 
 defaults automatically instead of asking again. The Settings button only ever updates the
 project you're currently in.
 
-The one other thing Design Lab touches inside your project is its `CLAUDE.md`, where it adds two
-lines so Claude Code follows this workflow. Remove that with:
+The other thing Design Lab touches inside your project is its `CLAUDE.md` and `AGENTS.md`, where
+it adds a couple of lines to each so Claude Code and Codex both follow this workflow. Edit either
+file yourself and Design Lab leaves your changes alone from then on — it only ever refreshes its
+own, unedited copy. Remove both hooks with:
 
 ```bash
 npx design-lab uninstall
@@ -84,21 +91,21 @@ npx design-lab              # set up if needed, open the dashboard
 npx design-lab skills       # show or change which skills are used
 npx design-lab --port 5000  # use a different port instead of 4321
 npx design-lab --no-open    # skip opening the browser
-npx design-lab uninstall    # remove the CLAUDE.md hook, keep your designs
+npx design-lab uninstall    # remove the CLAUDE.md and AGENTS.md hooks, keep your designs
 ```
 
 ## FAQ
 
-**All designs look the same.** Your prompt was probably too specific. Give it an idea without giving too much detail. Open the *Subagent prompt* toggle to check whether Claude over-planned it.
+**All designs look the same.** Your prompt was probably too specific. Give it an idea without giving too much detail. Open the *Subagent prompt* toggle to check whether it over-planned it.
 
 **Two designs in the same row look like different ideas.** Each subagent decides what the design should look like, so there may be deviations, or it might just be different skills causing very different designs.
 
-**Do subagents cost a lot?** One per skill, not one per design, so the number of subagents is equal to the number of skills you use. You can toggle it off in the dashboard, but that causes Claude to have the context of outputs by different skills, which may lead to a less controlled comparison/less differences.
+**Do subagents cost a lot?** One per skill, not one per design, so the number of subagents is equal to the number of skills you use. You can toggle it off in the dashboard, but that causes the agent to have the context of outputs by different skills, which may lead to a less controlled comparison/less differences.
 
-**How does claude know to start a new run?** Every request is a new run in its own folder. Recoloring edits in place and
+**How does it know to start a new run?** Every request is a new run in its own folder. Recoloring edits in place and
 keeps the original as `index.base.html`.
 
-**Can I apply to just one page?** Yes, just say so: "apply this to the pricing page". Claude
+**Can I apply to just one page?** Yes, just say so: "apply this to the pricing page". It
 works out which files that means. Say nothing and it asks.
 
 **Why did it ask me to pick skills before I'd even asked for a design?** That only happens once
@@ -108,8 +115,9 @@ inherits it automatically — you won't see it again unless you delete that file
 ## Requirements
 
 - Node.js 18+
-- Claude Code, with whichever skills you configure installed. The defaults are `impeccable`,
-  `design-taste-frontend`, and `hallmark`.
+- Claude Code and/or Codex, with whichever skills you configure installed (in `.claude/skills/`
+  or `.codex/skills/`, project or global). The defaults are `impeccable`, `design-taste-frontend`,
+  and `hallmark`.
 
 ## License
 
