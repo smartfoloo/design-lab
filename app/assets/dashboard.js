@@ -1,4 +1,4 @@
-/* Design Lab dashboard — reads designs/manifest.json and renders live previews.
+/* Signlab dashboard — reads designs/manifest.json and renders live previews.
    The dashboard never needs editing: new runs appear by being added to the manifest. */
 
 /* Runs made before skills were configurable were always these three. */
@@ -51,8 +51,8 @@ async function init() {
     if (!res.ok) throw new Error(res.status);
     state.manifest = await res.json();
   } catch (e) {
-    $("#empty").textContent = "Could not load designs. Start the dashboard with: npx design-lab";
-    $("#status").textContent = "The Design Lab server isn't running. Start it with: npx design-lab";
+    $("#empty").textContent = "Could not load designs. Start the dashboard with: npx signlab";
+    $("#status").textContent = "The Signlab server isn't running. Start it with: npx signlab";
     return;
   }
   const runs = state.manifest.runs || [];
@@ -166,7 +166,7 @@ function closeSkillsSheet() { if (!state.onboarding) $("#skills-sheet").hidden =
    because there's nothing to teach that isn't already on screen — just no way
    out except saving a choice. */
 function openOnboarding() {
-  $("#skills-sheet-title").textContent = "Welcome to Design Lab";
+  $("#skills-sheet-title").textContent = "Welcome to Signlab";
   $("#skills-sheet-intro").hidden = false;
   $("#skills-close").hidden = true;
   $("#onboarding-done").hidden = false;
@@ -873,7 +873,7 @@ async function selectDesign() {
     paintStatus();
     openPickedSheet(data.selection);
   } catch (e) {
-    toast("Couldn't pick this design. Is the Design Lab server still running?");
+    toast("Couldn't pick this design. Is the Signlab server still running?");
   } finally {
     btn.disabled = false; btn.textContent = label;
   }

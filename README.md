@@ -1,19 +1,19 @@
-# Design Lab
+# Signlab
 
 Compare your AI's designs based on what skills it uses.
 
-Ask Claude Code or Codex for a landing page and you normally get one attempt. Design Lab makes it
+Ask Claude Code or Codex for a landing page and you normally get one attempt. Signlab makes it
 build different designs based on different skills to find the best design.
 Pick a favorite, then apply only that one to your actual project.
 
-Works with either agent out of the box — Design Lab writes both `CLAUDE.md` and `AGENTS.md` and
+Works with either agent out of the box — Signlab writes both `CLAUDE.md` and `AGENTS.md` and
 keeps them in sync, so whichever one you're driving a session with just follows the workflow.
 Nothing to configure.
 
 ## Install
 
 ```bash
-npx design-lab
+npx signlab
 ```
 
 Run this inside a project you're using with Claude Code or Codex. It sets up automatically and
@@ -22,7 +22,7 @@ opens a dashboard at `http://localhost:4321`. Running it again just reopens the 
 ## How it works
 
 1. **Ask your agent for a design**, same as usual: "landing page for my running-shoe brand."
-   It generates 9 versions into a `.design-lab/` folder instead of touching your project.
+   It generates 9 versions into a `.signlab/` folder instead of touching your project.
 2. **Watch them arrive.** The grid appears right away and each version fills in as it's built,
    so you can start looking while the rest are still going.
 3. **Compare them.** They're live pages, not screenshots, so hover states, animations, and
@@ -49,11 +49,11 @@ By default each direction is built three ways, using the `impeccable`, `design-t
 and `hallmark` skills. Change that with the Skills button in the dashboard, or from the terminal:
 
 ```bash
-npx design-lab                                 # default skills (Impeccable, Taste, Hallmark)
-npx design-lab skills                          # show current
-npx design-lab skills impeccable hallmark      # just two
-npx design-lab skills impeccable none          # "none" = no skill, plain agent, good as a baseline
-npx design-lab skills frontend-design my-skill # any skill installed in Claude Code or Codex
+npx signlab                                 # default skills (Impeccable, Taste, Hallmark)
+npx signlab skills                          # show current
+npx signlab skills impeccable hallmark      # just two
+npx signlab skills impeccable none          # "none" = no skill, plain agent, good as a baseline
+npx signlab skills frontend-design my-skill # any skill installed in Claude Code or Codex
 ```
 
 Pick 1 to 6. The dashboard lays out a column per skill. Changing this affects your next design
@@ -63,35 +63,35 @@ The same panel sets how many directions to invent (1 to 6) and whether to use su
 are on by default: one per skill, each building every direction for its own skill, so the skills
 never see each other's work.
 
-The first time you run Design Lab on a new machine, it opens straight to this picker instead of
+The first time you run Signlab on a new machine, it opens straight to this picker instead of
 an empty dashboard — pick your skills and direction count once, and every project after that
 starts from the same choice. Change it per-project anytime from the Settings button.
 
 ## Where things live
 
-Everything sits in `.design-lab/` inside your project, separate from your actual code. Delete it
-or gitignore it whenever you want. Design Lab also saves the choice you make on first run to
-`~/.design-lab/config.json`, outside any project — that's what lets a new project pick up your
+Everything sits in `.signlab/` inside your project, separate from your actual code. Delete it
+or gitignore it whenever you want. Signlab also saves the choice you make on first run to
+`~/.signlab/config.json`, outside any project — that's what lets a new project pick up your
 defaults automatically instead of asking again. The Settings button only ever updates the
 project you're currently in.
 
-The other thing Design Lab touches inside your project is its `CLAUDE.md` and `AGENTS.md`, where
+The other thing Signlab touches inside your project is its `CLAUDE.md` and `AGENTS.md`, where
 it adds a couple of lines to each so Claude Code and Codex both follow this workflow. Edit either
-file yourself and Design Lab leaves your changes alone from then on — it only ever refreshes its
+file yourself and Signlab leaves your changes alone from then on — it only ever refreshes its
 own, unedited copy. Remove both hooks with:
 
 ```bash
-npx design-lab uninstall
+npx signlab uninstall
 ```
 
 ## Commands
 
 ```bash
-npx design-lab              # set up if needed, open the dashboard
-npx design-lab skills       # show or change which skills are used
-npx design-lab --port 5000  # use a different port instead of 4321
-npx design-lab --no-open    # skip opening the browser
-npx design-lab uninstall    # remove the CLAUDE.md and AGENTS.md hooks, keep your designs
+npx signlab              # set up if needed, open the dashboard
+npx signlab skills       # show or change which skills are used
+npx signlab --port 5000  # use a different port instead of 4321
+npx signlab --no-open    # skip opening the browser
+npx signlab uninstall    # remove the CLAUDE.md and AGENTS.md hooks, keep your designs
 ```
 
 ## FAQ
@@ -109,8 +109,21 @@ keeps the original as `index.base.html`.
 works out which files that means. Say nothing and it asks.
 
 **Why did it ask me to pick skills before I'd even asked for a design?** That only happens once
-per machine. Your choice is saved to `~/.design-lab/config.json`, and every project after that
+per machine. Your choice is saved to `~/.signlab/config.json`, and every project after that
 inherits it automatically — you won't see it again unless you delete that file.
+
+## Supported coding agents
+
+| | Claude Code | Codex |
+|---|---|---|
+| Root file | `CLAUDE.md` | `AGENTS.md` |
+| Skills | `.claude/skills/` | `.codex/skills/` |
+| Subagents | Task tool | `spawn_agent` |
+
+Signlab detects neither one — it writes and maintains both root files unconditionally, so whichever
+agent you're actually driving a session with just follows the workflow already sitting in the
+project. Both get the same design-comparison instructions and the same subagent-per-skill build
+strategy; nothing about the workflow changes based on which one reads it.
 
 ## Requirements
 

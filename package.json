@@ -1,9 +1,9 @@
 {
-  "name": "design-lab",
+  "name": "signlab",
   "version": "0.1.0",
   "description": "Compare AI-generated web designs side by side inside any Claude Code or Codex project. 3 directions x 3 skills = 9 live variations.",
   "bin": {
-    "design-lab": "bin/design-lab.js"
+    "signlab": "bin/signlab.js"
   },
   "files": [
     "bin/",
@@ -16,7 +16,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "start": "node bin/design-lab.js"
+    "start": "node bin/signlab.js"
   },
   "keywords": [
     "claude-code",

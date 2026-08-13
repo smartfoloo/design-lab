@@ -1,4 +1,4 @@
-/* Design Lab editor — retune a design's colors and write the result back to its file.
+/* Signlab editor — retune a design's colors and write the result back to its file.
    Colors only by design: the palette is what makes a direction comparable. */
 
 const ed = {
@@ -185,7 +185,7 @@ async function enter() {
     ed.src = await (await fetch(ed.path + "?t=" + Date.now())).text();
     ed.edited = (await post("status", { path: ed.path })).edited;
   } catch {
-    window.DL.toast("Editing needs the Design Lab server — run: npx design-lab");
+    window.DL.toast("Editing needs the Signlab server — run: npx signlab");
     return;
   }
   ed.active = true;
