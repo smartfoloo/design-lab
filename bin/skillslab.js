@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-/* npx signlab — set up .signlab in the current project and open the dashboard. */
+/* npx skillslab — set up .skillslab in the current project and open the dashboard. */
 
 const { execFile } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const { init, findProjectRoot, unlinkAll } = require("../lib/scaffold");
 const { createServer } = require("../lib/server");
-const skills = require("../lib/skills");
 const pkg = require("../package.json");
 
 const C = {
@@ -27,18 +26,15 @@ const cmd = argv.find((a) => !a.startsWith("-"));
 
 if (flag("-h", "--help")) {
   console.log(`
-  ${C.bold("signlab")} ${C.dim("v" + pkg.version)}
+  ${C.bold("skillslab")} ${C.dim("v" + pkg.version)}
   Compare AI-generated web designs inside any Claude Code or Codex project.
 
   ${C.bold("Usage")}
-    npx signlab              set up .signlab if needed, then open the dashboard
-    npx signlab init         set up only, don't start the server
-    npx signlab skills       show which skills each design run uses
-    npx signlab skills a b   set them (any skill name, or "none" for no skill)
-    npx signlab skills a b --directions 4   set skills and direction count together
-    npx signlab directions   show how many distinct directions each run generates
-    npx signlab directions 4   set it (1-6)
-    npx signlab uninstall    remove the CLAUDE.md and AGENTS.md hooks (keeps your designs)
+    npx skillslab              set up .skillslab if needed, then open the dashboard
+    npx skillslab init         set up only, don't start the server
+    npx skillslab uninstall    remove the CLAUDE.md and AGENTS.md hooks (keeps your designs)
+
+  Skills and directions are set from the dashboard's Settings button, not the CLI.
 
   ${C.bold("Options")}
     --port <n>    port to serve on (default 4321)
@@ -56,80 +52,20 @@ if (cmd === "uninstall") {
   const names = { claude: "CLAUDE.md", codex: "AGENTS.md" };
   const touched = Object.keys(removed).filter((k) => removed[k]).map((k) => names[k]);
   console.log(touched.length
-    ? `\n  ${C.green("✓")} Removed the Signlab block from ${touched.map((n) => C.cyan(n)).join(" and ")}.\n    Your ${C.cyan(".signlab/")} directory and designs were left untouched.\n`
-    : `\n  ${C.dim("Nothing to remove — no Signlab block found in CLAUDE.md or AGENTS.md.")}\n`);
-  process.exit(0);
-}
-
-if (cmd === "skills") {
-  const setup = init(process.cwd());
-  const dirArg = valueOf("--directions");
-  const picked = argv.filter((a, i) => !a.startsWith("-") && a !== "skills" && argv[i - 1] !== "--directions");
-
-  let dirCount = null;
-  if (dirArg != null) {
-    const n = Number(dirArg);
-    if (!Number.isInteger(n) || n < 1 || n > skills.MAX_DIRECTIONS) {
-      console.error(`\n  ${C.yellow("!")} --directions must be a whole number from 1 to ${skills.MAX_DIRECTIONS}.\n`);
-      process.exit(1);
-    }
-    dirCount = skills.writeDirections(setup.dataDir, n);
-  }
-
-  const active = picked.length ? skills.writeSkills(setup.dataDir, picked) : setup.skills;
-
-  console.log(`\n  ${C.bold("Skills")} ${C.dim("· each design direction is built once per entry")}\n`);
-  active.forEach((s) => {
-    const note = s.skill === null ? C.dim("no skill invoked") : C.dim(s.skill);
-    console.log(`    ${C.green("●")} ${s.label.padEnd(18)} ${note}`);
-  });
-  if (dirCount != null) console.log(`\n  ${C.bold("Directions")} ${C.dim("· distinct design concepts per request")}\n\n    ${C.green("●")} ${dirCount}`);
-  if (picked.length || dirCount != null) {
-    console.log(`\n  ${C.green("✓")} Saved to ${C.cyan(".signlab/config.json")} and updated ${C.cyan(".signlab/CLAUDE.md")} ${C.dim("+")} ${C.cyan("AGENTS.md")}`);
-    console.log(`  ${C.dim("Applies to your next design request. Existing runs are unchanged.")}`);
-  } else {
-    console.log(`\n  ${C.dim("Change them:")} ${C.bold("npx signlab skills impeccable hallmark none --directions 4")}`);
-    console.log(`  ${C.dim("Or use the Skills button in the dashboard.")}`);
-  }
-  console.log(`\n  ${C.dim("Known:")} ${skills.PRESETS.map((p) => p.id).join(", ")}`);
-  console.log(`  ${C.dim("Any other skill installed in Claude Code or Codex also works — just name it.")}\n`);
-  process.exit(0);
-}
-
-if (cmd === "directions") {
-  const setup = init(process.cwd());
-  const arg = argv.find((a) => !a.startsWith("-") && a !== "directions");
-
-  if (arg != null) {
-    const n = Number(arg);
-    if (!Number.isInteger(n) || n < 1 || n > skills.MAX_DIRECTIONS) {
-      console.error(`\n  ${C.yellow("!")} directions must be a whole number from 1 to ${skills.MAX_DIRECTIONS}.\n`);
-      process.exit(1);
-    }
-    const saved = skills.writeDirections(setup.dataDir, n);
-    console.log(`\n  ${C.bold("Directions")} ${C.dim("· distinct design concepts invented per request")}\n`);
-    console.log(`    ${C.green("●")} ${saved}`);
-    console.log(`\n  ${C.green("✓")} Saved to ${C.cyan(".signlab/config.json")} and updated ${C.cyan(".signlab/CLAUDE.md")} ${C.dim("+")} ${C.cyan("AGENTS.md")}`);
-    console.log(`  ${C.dim("Applies to your next design request. Existing runs are unchanged.")}\n`);
-  } else {
-    const current = skills.readDirections(setup.dataDir);
-    console.log(`\n  ${C.bold("Directions")} ${C.dim("· distinct design concepts invented per request")}\n`);
-    console.log(`    ${C.green("●")} ${current}`);
-    console.log(`\n  ${C.dim("Change it:")} ${C.bold("npx signlab directions 4")} ${C.dim(`(range 1-${skills.MAX_DIRECTIONS})`)}`);
-    console.log(`  ${C.dim("Or use the Skills button in the dashboard.")}\n`);
-  }
+    ? `\n  ${C.green("✓")} Removed the Skillslab block from ${touched.map((n) => C.cyan(n)).join(" and ")}.\n    Your ${C.cyan(".skillslab/")} directory and designs were left untouched.\n`
+    : `\n  ${C.dim("Nothing to remove — no Skillslab block found in CLAUDE.md or AGENTS.md.")}\n`);
   process.exit(0);
 }
 
 const setup = init(process.cwd());
 
-console.log(`\n  ${C.bold("Signlab")} ${C.dim("v" + pkg.version)}  ${C.dim("·")}  ${C.cyan(setup.name)}`);
+console.log(`\n  ${C.bold("Skillslab")} ${C.dim("v" + pkg.version)}  ${C.dim("·")}  ${C.cyan(setup.name)}`);
 if (setup.fresh) {
   console.log(`
-  ${C.green("✓")} Created ${C.cyan(".signlab/")} ${C.dim("(your designs live here)")}
-  ${C.green("✓")} Wrote ${C.cyan(".signlab/CLAUDE.md")} ${C.dim("and")} ${C.cyan("AGENTS.md")} ${C.dim("— the design workflow, for either agent")}`);
+  ${C.green("✓")} Created ${C.cyan(".skillslab/")} ${C.dim("(your designs live here)")}
+  ${C.green("✓")} Wrote ${C.cyan(".skillslab/CLAUDE.md")} ${C.dim("and")} ${C.cyan("AGENTS.md")} ${C.dim("— the design workflow, for either agent")}`);
 } else {
-  console.log(`  ${C.dim("✓ .signlab/ already set up")}`);
+  console.log(`  ${C.dim("✓ .skillslab/ already set up")}`);
 }
 const AGENT_NAME = { claude: "Claude Code", codex: "Codex" };
 const ROOT_FILE = { claude: "CLAUDE.md", codex: "AGENTS.md" };
@@ -144,7 +80,7 @@ if (setup.needsOnboarding && cmd !== "init") {
 }
 
 if (cmd === "init") {
-  console.log(`\n  Run ${C.bold("npx signlab")} to open the dashboard.\n`);
+  console.log(`\n  Run ${C.bold("npx skillslab")} to open the dashboard.\n`);
   process.exit(0);
 }
 
@@ -156,7 +92,7 @@ const server = createServer({
 
 server.on("error", (err) => {
   if (err.code === "EADDRINUSE") {
-    console.error(`\n  ${C.yellow("!")} Port ${port} is in use. Try: ${C.bold(`npx signlab --port ${port + 1}`)}\n`);
+    console.error(`\n  ${C.yellow("!")} Port ${port} is in use. Try: ${C.bold(`npx skillslab --port ${port + 1}`)}\n`);
     process.exit(1);
   }
   throw err;
@@ -174,7 +110,7 @@ server.listen(port, "127.0.0.1", () => {
   console.log(`\n  ${C.bold("→")} ${C.cyan(url)}\n`);
   console.log(hasRuns
     ? `  ${C.dim(`${hasRuns} run${hasRuns > 1 ? "s" : ""} ready to compare.`)}`
-    : `  ${C.dim("No designs yet. In Claude Code or Codex, just ask:")}\n     ${C.bold('"landing page for a running-shoe brand"')}\n  ${C.dim("It generates 9 variations into .signlab/ — then reload the dashboard.")}`);
+    : `  ${C.dim("No designs yet. In Claude Code or Codex, just ask:")}\n     ${C.bold('"landing page for a running-shoe brand"')}\n  ${C.dim("It generates 9 variations into .skillslab/ — then reload the dashboard.")}`);
   console.log(`\n  ${C.dim("Ctrl+C to stop")}\n`);
 
   if (!flag("--no-open")) open(url);

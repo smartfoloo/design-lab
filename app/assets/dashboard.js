@@ -1,4 +1,4 @@
-/* Signlab dashboard — reads designs/manifest.json and renders live previews.
+/* Skillslab dashboard — reads designs/manifest.json and renders live previews.
    The dashboard never needs editing: new runs appear by being added to the manifest. */
 
 /* Runs made before skills were configurable were always these three. */
@@ -51,8 +51,8 @@ async function init() {
     if (!res.ok) throw new Error(res.status);
     state.manifest = await res.json();
   } catch (e) {
-    $("#empty").textContent = "Could not load designs. Start the dashboard with: npx signlab";
-    $("#status").textContent = "The Signlab server isn't running. Start it with: npx signlab";
+    $("#empty").textContent = "Could not load designs. Start the dashboard with: npx skillslab";
+    $("#status").textContent = "The Skillslab server isn't running. Start it with: npx skillslab";
     return;
   }
   const runs = state.manifest.runs || [];
@@ -166,7 +166,7 @@ function closeSkillsSheet() { if (!state.onboarding) $("#skills-sheet").hidden =
    because there's nothing to teach that isn't already on screen — just no way
    out except saving a choice. */
 function openOnboarding() {
-  $("#skills-sheet-title").textContent = "Welcome to Signlab";
+  $("#skills-sheet-title").textContent = "Welcome to Skillslab";
   $("#skills-sheet-intro").hidden = false;
   $("#skills-close").hidden = true;
   $("#onboarding-done").hidden = false;
@@ -318,7 +318,7 @@ function scheduleSaveSubagents() {
 function paintSkillsCount() {
   $("#skills-count").textContent = draft.length
     ? `${draft.length} selected · ${draft.length} version${draft.length === 1 ? "" : "s"} per direction`
-    : "Pick at least one — nothing saved yet";
+    : "Pick at least one, nothing saved yet";
   paintSubagents(); // subagent count is one per skill, so it moves with this
 }
 
@@ -764,7 +764,7 @@ function previewFrame(path, title) {
 function makeCell(run, dir, skill) {
   const path = pathOf(run, dir, skill);
   const author = authorOf(skill);
-  const title = `${dir.name} — ${skill.label}`;
+  const title = `${dir.name}, ${skill.label}`;
   const pending = isBuilding(run);
 
   const openBtn = el("a", {
@@ -815,7 +815,7 @@ let modalPath = "";
 function openModal(run, dir, skill) {
   modalPath = pathOf(run, dir, skill);
   modalCtx = { run, dir, skill };
-  $("#modal-title").textContent = `${dir.name || dir.id} — ${skill.label}`;
+  $("#modal-title").textContent = `${dir.name || dir.id}, ${skill.label}`;
   $("#modal-open").href = modalPath;
   setDevice(0);
   $("#modal").hidden = false;
@@ -873,7 +873,7 @@ async function selectDesign() {
     paintStatus();
     openPickedSheet(data.selection);
   } catch (e) {
-    toast("Couldn't pick this design. Is the Signlab server still running?");
+    toast("Couldn't pick this design. Is the Skillslab server still running?");
   } finally {
     btn.disabled = false; btn.textContent = label;
   }
@@ -885,7 +885,7 @@ async function selectDesign() {
    of "figure out what to say next" as homework. */
 function openPickedSheet(selection) {
   $("#picked-sub").textContent =
-    `${selection.direction.name}, ${selection.skill.label} — saved. Nothing in your project has changed yet.`;
+    `${selection.direction.name}, ${selection.skill.label}. Saved, nothing in your project has changed yet.`;
   $("#picked-sheet").hidden = false;
 }
 function closePickedSheet() { $("#picked-sheet").hidden = true; }

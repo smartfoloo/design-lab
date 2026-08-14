@@ -1,8 +1,9 @@
 node_modules/
 .impeccable/
-.design-lab/
+.skillslab/
 *.tgz
 .DS_Store
 CLAUDE.md
+AGENTS.md
 testing.md
 publishing.md

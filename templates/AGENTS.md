@@ -1,10 +1,10 @@
-# Signlab — design generation workflow for {{PROJECT}}
+# Skillslab — design generation workflow for {{PROJECT}}
 
-This project has Signlab installed. When the user asks for **any web design, page, UI
+This project has Skillslab installed. When the user asks for **any web design, page, UI
 concept, redesign, or visual direction**, follow this workflow instead of writing a design
 straight into the codebase.
 
-Everything you generate is a **preview**, written only inside `.signlab/`. **Never modify the
+Everything you generate is a **preview**, written only inside `.skillslab/`. **Never modify the
 user's actual source code during generation.** The codebase is only touched later, when the user
 picks a winner in the dashboard and asks you to apply it (see *Applying to the project*).
 
@@ -17,13 +17,13 @@ directions to use — read the configuration below.
 
 ## Configured skills
 
-<!-- signlab:skills:start -->
-<!-- signlab:skills:end -->
+<!-- skillslab:skills:start -->
+<!-- skillslab:skills:end -->
 
 ## Directory contract (do not deviate)
 
 ```
-.signlab/
+.skillslab/
   generated/
     manifest.json                       ← the dashboard reads ONLY this
     <run-slug>/
@@ -52,7 +52,7 @@ directions to use — read the configuration below.
    - Direction B — "Kinetic Bold": the energy of a race-day timing board. Not a corporate deck.
    - Direction C — "Warm Organic": the feel of a handwritten recipe card. Not a wellness startup.
 3. **Register the run now, before building anything.** Append it to
-   `.signlab/generated/manifest.json` (schema below) with `"status": "generating"`, the full
+   `.skillslab/generated/manifest.json` (schema below) with `"status": "generating"`, the full
    `directions` list, and the `skills` list. This is what lets the dashboard show the grid's real
    shape immediately and fill each tile in as its file lands, instead of the user staring at a
    blank page for several minutes. Do not skip it and do not defer it to the end.
@@ -66,7 +66,7 @@ directions to use — read the configuration below.
 7. **Close the run** by setting its `"status"` to `"done"` in `manifest.json` once every file
    exists. Newest run first in the `runs` array is nice but not required.
 8. **Report back**: give the run slug and tell the user the dashboard has it
-   (`npx signlab` if it isn't running).
+   (`npx skillslab` if it isn't running).
 
 ## Writing a direction
 
@@ -184,14 +184,14 @@ shows the user nothing while they wait.
 ## The picked design
 
 The dashboard's only job is to tell you which design the user is looking at. When they click
-**Use this design**, it writes `.signlab/selection.json`:
+**Use this design**, it writes `.skillslab/selection.json`:
 
 ```json
 {
   "run": { "slug": "2026-07-24-running-shoe", "title": "Running-shoe brand landing page" },
   "direction": { "id": "direction-b", "name": "Kinetic Bold", "summary": "…" },
   "skill": { "id": "hallmark", "label": "Hallmark" },
-  "path": ".signlab/generated/2026-07-24-running-shoe/direction-b/hallmark/index.html",
+  "path": ".skillslab/generated/2026-07-24-running-shoe/direction-b/hallmark/index.html",
   "at": "2026-07-24T11:02:40.786Z"
 }
 ```
@@ -247,7 +247,7 @@ Then:
    motion — onto the project's real components. Map the palette onto existing theme variables.
 4. Preserve all functionality, routes, props, state, and tests. This is a restyle, not a rewrite.
 5. Preserve accessibility: contrast, focus states, semantics, reduced motion.
-6. Never modify anything inside `.signlab/` when applying — it is scratch space.
+6. Never modify anything inside `.skillslab/` when applying — it is scratch space.
 7. Report every file you changed and why.
 
 If applying would require large structural refactors, stop and describe the trade-offs first.
